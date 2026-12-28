@@ -6,8 +6,8 @@
 # Set protections for the following script
 set -euo pipefail
 
-# Load DISK from install.conf, in this folder
-source ./install.conf
+# Load DISK from disk.conf, in this folder
+source ./disk.conf
 ROOT="${DISK}2"
 
 

@@ -4,14 +4,15 @@
 # Btrfs, build the UKIs and install systemd-boot.
 #
 # Run as root in the Arch LiveCD, from the folder holding
-# install.conf, after editing that file. The disk named
-# in DISK is erased without asking.
+# system.conf and disk.conf, after editing those files.
+# The disk named in disk.conf is erased without asking.
 
 # Set protections for the following script
 set -euo pipefail
 
-# Load the variables from install.conf, in this folder
-source ./install.conf
+# Load the variables from system.conf and disk.conf, in this folder
+source ./system.conf
+source ./disk.conf
 
 # Check that the required variables are set and valid
 [[
@@ -24,12 +25,7 @@ source ./install.conf
     -n "$TIMEZONE" &&
     -n "$KEYMAP" &&
     -n "$FONT" &&
-    -n "$DISK" &&
-    (
-        "$AFTER_INSTALL" == "reboot" ||
-        "$AFTER_INSTALL" == "poweroff" ||
-        "$AFTER_INSTALL" == "off"
-    )
+    -n "$DISK"
 ]] || exit 1
 
 # UEFI
@@ -326,10 +322,5 @@ umount -R "$MOUNTPOINT"
 # Close $LUKS_NAME
 cryptsetup close "$LUKS_NAME"
 
-# Reboot or poweroff
-[[ "$AFTER_INSTALL" == "reboot" ]] && reboot
-[[ "$AFTER_INSTALL" == "poweroff" ]] && poweroff
-
-# If $AFTER_INSTALL is off: finish without rebooting or powering off
 exit 0
 

@@ -193,16 +193,21 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
     <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
 </div>
-<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with install.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with install.conf and the Secure Boot scripts.</p>
+<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with system.conf, disk.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with disk.conf and the Secure Boot scripts.</p>
 
 <h2 id="installation"><span class="step">02</span>Installation</h2>
-<p>Boot the Arch LiveCD, connect to the internet and download <code>install.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
+<p>Boot the Arch LiveCD, connect to the internet and download <code>system.conf</code>, <code>disk.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
 
 <div class="grid">
     <div class="card">
         <span class="tag">config</span>
-        <h3><a href="install.conf">install.conf</a></h3>
-        <p>The variables: name, username, passwords, disk. Edit this file before running anything.</p>
+        <h3><a href="system.conf">system.conf</a></h3>
+        <p>The variables: name, username, passwords, hostname, locale. Edit this file before running anything.</p>
+    </div>
+    <div class="card">
+        <span class="tag">config</span>
+        <h3><a href="disk.conf">disk.conf</a></h3>
+        <p>One line: the disk to erase and install on. The Secure Boot scripts read it later, so it stays useful after the installation.</p>
     </div>
     <div class="card">
         <span class="tag">arch only</span>
@@ -228,13 +233,14 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/install.conf
+    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/system.conf
+<span class="p">$</span> curl -O https://henrique-temp.github.io/disk.conf
 <span class="p">$</span> curl -O https://henrique-temp.github.io/install-btrfs-luks-dual-boot.sh
-<span class="p">$</span> vim install.conf
+<span class="p">$</span> vim system.conf disk.conf
 <span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
 </div>
 
-<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in install.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. And keep your filled-in install.conf: it holds your passwords, the Secure Boot scripts read the disk from it later, and it should never be uploaded anywhere.</div>
+<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in disk.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. Your filled-in system.conf holds your passwords and should never be uploaded anywhere; after the installation it can be deleted. disk.conf is the one worth keeping.</div>
 
 <h2><span class="step">03</span>Step by step</h2>
 <p>Follow this, in order. The sections after it explain each part in more detail.</p>
@@ -248,7 +254,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <span class="p">$</span> cd arch-scripts</pre>
         </div>
     </li>
-    <li>Edit <code>install.conf</code> with your name, username, passwords and the right disk. Check the disk twice: it will be erased without asking.</li>
+    <li>Edit <code>system.conf</code> with your name, username and passwords, and <code>disk.conf</code> with the right disk. Check the disk twice: it will be erased without asking.</li>
     <li>Run the installation variant you want, for example:
         <div class="term">
             <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
@@ -263,7 +269,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <span class="p">$</span> cd arch-scripts</pre>
         </div>
     </li>
-    <li>Edit <code>install.conf</code> again, at least the disk, so the Secure Boot scripts read the right one. The passwords are not needed from here on.</li>
+    <li>Edit <code>disk.conf</code> so the Secure Boot scripts read the right disk. system.conf is not needed from here on.</li>
     <li>Run Snapper first, so every later step has a snapshot to fall back to:
         <div class="term">
             <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
@@ -299,7 +305,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 </ol>
 
 <h2 id="after"><span class="step">04</span>After the first boot</h2>
-<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, install.conf included.</p>
+<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
     <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
@@ -333,7 +339,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
     <tr><td>Boot</td><td><code>arch-linux.efi</code> and <code>arch-linux-fallback.efi</code> UKIs, systemd-boot with the editor disabled.</td></tr>
     <tr><td>Base system</td><td>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</td></tr>
-    <tr><td>User</td><td>Created from install.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
+    <tr><td>User</td><td>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
 </table>
 
 <footer>arch-scripts — a personal installation, written down. Temporary page.</footer>
