@@ -250,7 +250,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 </div>
 
 <ol class="steps">
-    <li><a href="setup-snapper.sh"><code>setup-snapper.sh</code></a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to.</li>
+    <li><a href="setup-snapper.sh"><code>setup-snapper.sh</code></a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to. The newest snapshots also get systemd-boot entries, titled with their date and description, so an older root can be booted straight from the boot menu.</li>
     <li><a href="secure-boot-enroll.sh"><code>secure-boot-enroll.sh</code></a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch, copy the backup outside the PC when it finishes, then reboot.</li>
     <li><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</li>
     <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>

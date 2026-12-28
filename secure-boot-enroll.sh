@@ -104,6 +104,11 @@ sbctl sign -s "$ESP/EFI/Linux/arch-linux-fallback.efi"
 # sbctl verify stays clean and updates re-sign it.
 sbctl sign -s "$ESP/vmlinuz-linux"
 
+# Sign the snapshot addons that already exist
+if test -x /usr/local/bin/snapshot-entries; then
+    snapshot-entries
+fi
+
 # Check the result
 sbctl verify
 bootctl status
