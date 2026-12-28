@@ -95,8 +95,8 @@ if test -f "$ESP/EFI/systemd/systemd-boot-fallbackx64.efi"; then
 fi
 
 # Sign the UKIs and save them for future updates
-sbctl sign -s "$ESP/EFI/Linux/arch-linux.efi"
-sbctl sign -s "$ESP/EFI/Linux/arch-linux-fallback.efi"
+sbctl sign -s "$ESP/EFI/arch/default.efi"
+sbctl sign -s "$ESP/EFI/arch/fallback.efi"
 
 # The linux package also leaves the bare kernel on the ESP.
 # It is not in the boot path, but sign and save it so

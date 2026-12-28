@@ -1,6 +1,6 @@
 # snapshot-entries
 
-systemd-boot entries for Snapper snapshots. The newest snapshots get an entry in the boot menu, titled with number, date and origin. Every entry boots the same UKI; a signed cmdline addon carries the `rootflags` of its snapshot, so an older root boots straight from the menu.
+systemd-boot entries for Snapper snapshots. The newest snapshots get an entry in the boot menu, titled with number, date and origin. Sync also rewrites the main and fallback entries. Every snapshot entry boots the same UKI; a signed cmdline addon carries the `rootflags` of its snapshot, so an older root boots straight from the menu.
 
 It was born inside my Arch install scripts, as a heredoc in the Snapper setup. This package is the same program on its own, in case it grows into a utility I maintain.
 

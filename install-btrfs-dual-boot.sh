@@ -156,7 +156,7 @@ BTRFS_UUID=$(blkid -s UUID -o value "$ROOT")
 mkdir -p "$MOUNTPOINT/etc/mkinitcpio.conf.d"
 mkdir -p "$MOUNTPOINT/etc/mkinitcpio.d"
 mkdir -p "$MOUNTPOINT/etc/cmdline.d"
-mkdir -p "$MOUNTPOINT/boot/EFI/Linux"
+mkdir -p "$MOUNTPOINT/boot/EFI/arch"
 
 # Console
 cat > "$MOUNTPOINT/etc/vconsole.conf" <<EOF
@@ -171,9 +171,9 @@ cat > "$MOUNTPOINT/etc/mkinitcpio.d/linux.preset" <<EOF
 ALL_kver="/boot/vmlinuz-linux"
 PRESETS=('default' 'fallback')
 
-default_uki="/boot/EFI/Linux/arch-linux.efi"
+default_uki="/boot/EFI/arch/default.efi"
 
-fallback_uki="/boot/EFI/Linux/arch-linux-fallback.efi"
+fallback_uki="/boot/EFI/arch/fallback.efi"
 fallback_options="-S autodetect"
 EOF
 
@@ -198,8 +198,8 @@ SYSTEM_PACKAGES=(
 
 pacstrap -KP "$MOUNTPOINT" "${SYSTEM_PACKAGES[@]}"
 
-test -f "$MOUNTPOINT/boot/EFI/Linux/arch-linux.efi"
-test -f "$MOUNTPOINT/boot/EFI/Linux/arch-linux-fallback.efi"
+test -f "$MOUNTPOINT/boot/EFI/arch/default.efi"
+test -f "$MOUNTPOINT/boot/EFI/arch/fallback.efi"
 
 # Fstab
 BOOT_UUID=$(blkid -s UUID -o value "$BOOT")
@@ -288,10 +288,29 @@ passwd -R "$MOUNTPOINT" -l root
 bootctl --root="$MOUNTPOINT" --variables=yes install
 
 cat > "$MOUNTPOINT/boot/loader/loader.conf" <<EOF
-default arch-linux.efi
+default arch.conf
 timeout 5
 console-mode auto
 editor no
+EOF
+
+# Main boot entries. The UKIs live outside /EFI/Linux, so
+# nothing is auto-discovered: the menu is only what these
+# entries and the snapshot entries declare.
+mkdir -p "$MOUNTPOINT/boot/loader/entries"
+
+cat > "$MOUNTPOINT/boot/loader/entries/arch.conf" <<EOF
+title    Arch Linux
+version  default
+sort-key arch-00
+uki      /EFI/arch/default.efi
+EOF
+
+cat > "$MOUNTPOINT/boot/loader/entries/arch-fallback.conf" <<EOF
+title    Arch Linux
+version  fallback
+sort-key arch-01
+uki      /EFI/arch/fallback.efi
 EOF
 
 # systemd services

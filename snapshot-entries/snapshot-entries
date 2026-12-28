@@ -21,7 +21,7 @@ set -euo pipefail
 KEEP=5
 CONFIG=root
 ESP=/boot
-UKI=/EFI/Linux/arch-linux.efi
+UKI=/EFI/arch/default.efi
 TITLE_PREFIX="Arch Linux"
 
 if [[ -f /etc/snapshot-entries.conf ]]; then
@@ -99,6 +99,25 @@ sync_entries() {
     # Addons used to live in the global folder, where they
     # loaded on every boot. Remove any left behind there.
     rm -f "$ESP"/loader/addons/snapshot-*.addon.efi
+
+    # Main entries, rewritten on every sync. The UKIs live
+    # outside /EFI/Linux, so nothing is auto-discovered and
+    # these two entries are the top of the menu.
+    cat > "$ENTRIES/arch.conf.tmp" <<ENTRY
+title    $TITLE_PREFIX
+version  default
+sort-key arch-00
+uki      $UKI
+ENTRY
+    mv "$ENTRIES/arch.conf.tmp" "$ENTRIES/arch.conf"
+
+    cat > "$ENTRIES/arch-fallback.conf.tmp" <<ENTRY
+title    $TITLE_PREFIX
+version  fallback
+sort-key arch-01
+uki      ${UKI%/*}/fallback.efi
+ENTRY
+    mv "$ENTRIES/arch-fallback.conf.tmp" "$ENTRIES/arch-fallback.conf"
 
     local list created=0 removed=0 signed=0
     list=$(snapshots)

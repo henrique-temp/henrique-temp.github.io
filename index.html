@@ -280,7 +280,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <tr><th>Part</th><th>How</th></tr>
     <tr><td>Partitions</td><td>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</td></tr>
     <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
-    <tr><td>Boot</td><td><code>arch-linux.efi</code> and <code>arch-linux-fallback.efi</code> UKIs, systemd-boot with the editor disabled.</td></tr>
+    <tr><td>Boot</td><td>UKIs at <code>/EFI/arch/default.efi</code> and <code>/EFI/arch/fallback.efi</code>, with explicit systemd-boot entries for the main system, the fallback and the snapshots. Nothing is auto-discovered. This is a personal, opinionated setup; read the scripts before running them.</td></tr>
     <tr><td>Base system</td><td>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</td></tr>
     <tr><td>User</td><td>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
 </table>
