@@ -83,7 +83,10 @@ if [[ -f /etc/snapshot-entries.conf ]]; then
     source /etc/snapshot-entries.conf
 fi
 
-ADDONS="$ESP/loader/addons"
+# Not /loader/addons: that folder is global and every
+# addon in it loads on every boot. These load only
+# through the extra line of their own entry.
+ADDONS="$ESP/loader/snapshot-addons"
 ENTRIES="$ESP/loader/entries"
 KEY=/var/lib/sbctl/keys/db/db.key
 
@@ -148,6 +151,10 @@ sync_entries() {
     lock
     mkdir -p "$ADDONS" "$ENTRIES"
 
+    # Addons used to live in the global folder, where they
+    # loaded on every boot. Remove any left behind there.
+    rm -f "$ESP"/loader/addons/snapshot-*.addon.efi
+
     local list created=0 removed=0 signed=0
     list=$(snapshots)
 
@@ -190,7 +197,7 @@ sync_entries() {
 title    $title
 sort-key $sortkey
 uki      $UKI
-extra    /loader/addons/snapshot-$number.addon.efi
+extra    /loader/snapshot-addons/snapshot-$number.addon.efi
 ENTRY
         mv "$entry.tmp" "$entry"
     done <<< "$list"
@@ -419,7 +426,7 @@ Start of every snapshot entry title. Default "Arch Linux".
 .B /boot/loader/entries/arch-snapshot-N.conf
 The boot entry of snapshot N.
 .TP
-.B /boot/loader/addons/snapshot-N.addon.efi
+.B /boot/loader/snapshot-addons/snapshot-N.addon.efi
 Its signed command line addon.
 .TP
 .B /etc/snapshot-entries.conf
