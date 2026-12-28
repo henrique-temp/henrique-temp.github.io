@@ -190,6 +190,13 @@ sudo usermod -aG realtime "$USER"
 # the user: paru adds packages to it without sudo.
 sudo install -d -o "$USER" /var/cache/paru/pkg
 
+# The local repository needs its database from the start,
+# even empty: without it every pacman transaction fails
+# with "database file for 'aur' does not exist".
+if ! test -e /var/cache/paru/pkg/aur.db.tar.gz; then
+    repo-add /var/cache/paru/pkg/aur.db.tar.gz
+fi
+
 # pacman.conf gains the local repository and its cache dir.
 # Whole file rewritten, same as 00-arch-bootstrap.sh wrote it,
 # plus the [aur] section before [core].
