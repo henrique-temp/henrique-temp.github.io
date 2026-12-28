@@ -2,79 +2,265 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>arch-scripts</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>arch-scripts — Arch Linux, my way</title>
+<meta name="description" content="The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible.">
 <style>
+:root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c2129;
+    --border: #2a3038;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --accent: #1793d1;
+    --accent-soft: rgba(23, 147, 209, .14);
+    --green: #3fb950;
+    --amber: #d29922;
+    --radius: 14px;
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --bg: #f6f8fa;
+        --surface: #ffffff;
+        --surface-2: #eef1f4;
+        --border: #d8dee4;
+        --text: #1f2328;
+        --muted: #5b6672;
+        --accent-soft: rgba(23, 147, 209, .1);
+    }
+}
+* { box-sizing: border-box; }
 body {
-    font-family: sans-serif;
-    max-width: 760px;
-    margin: 2em auto;
-    padding: 0 1em;
-    line-height: 1.6;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.65;
 }
-pre {
-    background: #f4f4f4;
-    padding: 1em;
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+header {
+    padding: 4.5rem 0 2.5rem;
+    text-align: center;
+}
+.logo {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: clamp(2.2rem, 7vw, 3.4rem);
+    font-weight: 700;
+    letter-spacing: -.03em;
+    margin: 0;
+}
+.logo .arch { color: var(--accent); }
+.tagline { color: var(--muted); font-size: 1.12rem; max-width: 620px; margin: 1rem auto 0; }
+.badges { margin-top: 1.5rem; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+.badge {
+    font-size: .8rem;
+    font-family: ui-monospace, Consolas, monospace;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: .2rem .75rem;
+}
+h2 {
+    font-size: 1.45rem;
+    letter-spacing: -.01em;
+    margin: 3rem 0 .75rem;
+    padding-bottom: .45rem;
+    border-bottom: 1px solid var(--border);
+}
+h2 .step { color: var(--accent); font-family: ui-monospace, Consolas, monospace; font-size: 1rem; margin-right: .5rem; }
+p { margin: .75rem 0; }
+.muted { color: var(--muted); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; }
+.term {
+    position: relative;
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 1rem 0;
+    overflow: hidden;
+}
+.term-bar {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .55rem .9rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.r { background: #f85149; } .dot.y { background: #d29922; } .dot.g { background: #3fb950; }
+.term-title { margin-left: .5rem; font-size: .8rem; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.copy {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: .78rem;
+    padding: .15rem .6rem;
+    cursor: pointer;
+}
+.copy:hover { color: var(--text); border-color: var(--accent); }
+.term pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
     overflow-x: auto;
+    color: #e6edf3;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .9rem;
+    line-height: 1.55;
 }
-code { font-family: monospace; }
+.term .c { color: #7d8590; }
+.term .p { color: var(--green); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem;
+}
+.card h3 { margin: 0 0 .4rem; font-size: 1rem; font-family: ui-monospace, Consolas, monospace; }
+.card p { margin: 0; color: var(--muted); font-size: .94rem; }
+.card .tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+ol.steps { padding-left: 1.4rem; }
+ol.steps li { margin: .55rem 0; }
+ol.steps li::marker { color: var(--accent); font-weight: 700; }
+.warn {
+    border: 1px solid var(--amber);
+    background: rgba(210, 153, 34, .08);
+    border-radius: var(--radius);
+    padding: .9rem 1.15rem;
+    margin: 1.25rem 0;
+}
+.warn strong { color: var(--amber); }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .95rem; }
+th, td { text-align: left; padding: .55rem .7rem; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; text-align: center; }
 </style>
 </head>
 <body>
-<h1>arch-scripts</h1>
-<p>The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible. This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format.</p>
-<p>This page is temporary. It exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
+<div class="wrap">
 
-<h2>Download everything</h2>
+<header>
+    <h1 class="logo"><span class="arch">arch</span>-scripts</h1>
+    <p class="tagline">The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible.</p>
+    <div class="badges">
+        <span class="badge">btrfs</span>
+        <span class="badge">luks</span>
+        <span class="badge">uki</span>
+        <span class="badge">systemd-boot</span>
+        <span class="badge">secure boot + tpm</span>
+    </div>
+</header>
+
+<p>This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format. This page is temporary: it exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
+
+<h2><span class="step">01</span>Download everything</h2>
 <p>The whole set, in one package:</p>
-<pre>curl -O https://henrique-temp.github.io/arch-scripts.tar.gz
-tar -xzf arch-scripts.tar.gz</pre>
-<p>Or in one line:</p>
-<pre>curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
-<p>Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> (install.conf and the installation scripts) and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> (install.conf and the Secure Boot scripts).</p>
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
+</div>
+<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with install.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with install.conf and the Secure Boot scripts.</p>
 
-<h2>Installation</h2>
-<p>Boot the Arch LiveCD, connect to the internet and download install.conf and the variant you want. The difference between the variants is only encryption and dual-booting with Windows.</p>
-<ul>
-<li><a href="install.conf">install.conf</a> — the variables: name, username, passwords, disk. Edit this file before running anything. It holds your passwords, so do not upload the filled-in file anywhere.</li>
-<li><a href="install-btrfs.sh">install-btrfs.sh</a> — Arch only, no encryption.</li>
-<li><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a> — Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted. Install Arch first and Windows after.</li>
-<li><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a> — Arch only, with LUKS.</li>
-<li><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a> — Arch and Windows, with LUKS.</li>
-</ul>
-<pre>curl -O https://henrique-temp.github.io/install.conf
-curl -O https://henrique-temp.github.io/install-btrfs-dual-boot.sh
-vim install.conf
-bash install-btrfs-dual-boot.sh</pre>
-<p>Check the disk in install.conf twice: the script erases the whole disk without asking for confirmation. It shows the model and size before starting, but it does not ask anything.</p>
-<p>Keep your filled-in install.conf. The Secure Boot scripts read the disk from it later.</p>
+<h2><span class="step">02</span>Installation</h2>
+<p>Boot the Arch LiveCD, connect to the internet and download <code>install.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
 
-<h2>After the first boot</h2>
+<div class="grid">
+    <div class="card">
+        <span class="tag">config</span>
+        <h3><a href="install.conf">install.conf</a></h3>
+        <p>The variables: name, username, passwords, disk. Edit this file before running anything.</p>
+    </div>
+    <div class="card">
+        <span class="tag">arch only</span>
+        <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
+        <p>Arch only, no encryption.</p>
+    </div>
+    <div class="card">
+        <span class="tag">dual-boot</span>
+        <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
+        <p>Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
+    </div>
+    <div class="card">
+        <span class="tag">arch only · luks</span>
+        <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
+        <p>Arch only, with LUKS encryption.</p>
+    </div>
+    <div class="card">
+        <span class="tag">dual-boot · luks</span>
+        <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
+        <p>Arch and Windows, with LUKS encryption. Install Arch first and Windows after.</p>
+    </div>
+</div>
+
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/install.conf
+<span class="p">$</span> curl -O https://henrique-temp.github.io/install-btrfs-luks-dual-boot.sh
+<span class="p">$</span> vim install.conf
+<span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
+</div>
+
+<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in install.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. And keep your filled-in install.conf: it holds your passwords, the Secure Boot scripts read the disk from it later, and it should never be uploaded anywhere.</div>
+
+<h2><span class="step">03</span>After the first boot</h2>
 <p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front.</p>
-<pre>for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
-<ol>
-<li><a href="setup-snapper.sh">setup-snapper.sh</a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to.</li>
-<li><a href="secure-boot-enroll.sh">secure-boot-enroll.sh</a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch. Copy the backup file outside the PC when it finishes, then reboot.</li>
-<li><a href="secure-boot-tpm.sh">secure-boot-tpm.sh</a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</li>
-<li><a href="secure-boot-recovery-key.sh">secure-boot-recovery-key.sh</a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>
-<li><a href="secure-boot-status.sh">secure-boot-status.sh</a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
-<li><a href="setup-nvidia.sh">setup-nvidia.sh</a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</li>
-<li><a href="post-install.sh">post-install.sh</a> — prepares the system to receive a desktop environment, without installing one. This is also where git arrives.</li>
-</ol>
-<pre>bash setup-snapper.sh
-bash secure-boot-enroll.sh
-# copy the backup outside the PC, reboot, then:
-bash secure-boot-tpm.sh
-bash secure-boot-recovery-key.sh
-bash setup-nvidia.sh
-bash post-install.sh</pre>
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
+</div>
 
-<h2>What the installation does</h2>
-<ul>
-<li>Partitions the disk with a 1 GiB ESP and a Btrfs root.</li>
-<li>Creates the @, @home, @cache, @flatpak, @machines, @portables, @log and @.snapshots subvolumes, mounted with noatime,compress=zstd:5.</li>
-<li>Builds the arch-linux.efi and arch-linux-fallback.efi UKIs and installs systemd-boot, with the editor disabled.</li>
-<li>Installs the base system, NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</li>
-<li>Creates the user, locks the root password and leaves emergency and rescue reachable without a root password.</li>
-</ul>
+<ol class="steps">
+    <li><a href="setup-snapper.sh"><code>setup-snapper.sh</code></a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to.</li>
+    <li><a href="secure-boot-enroll.sh"><code>secure-boot-enroll.sh</code></a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch, copy the backup outside the PC when it finishes, then reboot.</li>
+    <li><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</li>
+    <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>
+    <li><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
+    <li><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</li>
+    <li><a href="post-install.sh"><code>post-install.sh</code></a> — prepares the system to receive a desktop environment, without installing one. This is also where git arrives.</li>
+</ol>
+
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> bash setup-snapper.sh
+<span class="p">$</span> bash secure-boot-enroll.sh
+<span class="c"># copy the backup outside the PC, reboot, then:</span>
+<span class="p">$</span> bash secure-boot-tpm.sh
+<span class="p">$</span> bash secure-boot-recovery-key.sh
+<span class="p">$</span> bash setup-nvidia.sh
+<span class="p">$</span> bash post-install.sh</pre>
+</div>
+
+<h2><span class="step">04</span>What the installation does</h2>
+<table>
+    <tr><th>Part</th><th>How</th></tr>
+    <tr><td>Partitions</td><td>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</td></tr>
+    <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
+    <tr><td>Boot</td><td><code>arch-linux.efi</code> and <code>arch-linux-fallback.efi</code> UKIs, systemd-boot with the editor disabled.</td></tr>
+    <tr><td>Base system</td><td>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</td></tr>
+    <tr><td>User</td><td>Created from install.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
+</table>
+
+<footer>arch-scripts — a personal installation, written down. Temporary page.</footer>
+
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+        var pre = button.closest('.term').querySelector('pre');
+        var text = pre.innerText.replace(/^\$ /gm, '');
+        navigator.clipboard.writeText(text).then(function () {
+            button.textContent = 'copied';
+            setTimeout(function () { button.textContent = 'copy'; }, 1500);
+        });
+    });
+});
+</script>
 </body>
 </html>
