@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch-scripts</title>
+<style>
+body {
+    font-family: sans-serif;
+    max-width: 760px;
+    margin: 2em auto;
+    padding: 0 1em;
+    line-height: 1.6;
+}
+pre {
+    background: #f4f4f4;
+    padding: 1em;
+    overflow-x: auto;
+}
+code { font-family: monospace; }
+</style>
+</head>
+<body>
+<h1>arch-scripts</h1>
+<p>The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible. This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format.</p>
+<p>This page is temporary. It exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
+
+<h2>Download everything</h2>
+<p>The whole set, in one package:</p>
+<pre>curl -O https://henrique-temp.codeberg.page/arch-scripts.tar.gz
+tar -xzf arch-scripts.tar.gz</pre>
+<p>Or in one line:</p>
+<pre>curl https://henrique-temp.codeberg.page/arch-scripts.tar.gz | tar -xz</pre>
+<p>Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> (install.conf and the installation scripts) and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> (install.conf and the Secure Boot scripts).</p>
+
+<h2>Installation</h2>
+<p>Boot the Arch LiveCD, connect to the internet and download install.conf and the variant you want. The difference between the variants is only encryption and dual-booting with Windows.</p>
+<ul>
+<li><a href="install.conf">install.conf</a> — the variables: name, username, passwords, disk. Edit this file before running anything. It holds your passwords, so do not upload the filled-in file anywhere.</li>
+<li><a href="install-btrfs.sh">install-btrfs.sh</a> — Arch only, no encryption.</li>
+<li><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a> — Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted. Install Arch first and Windows after.</li>
+<li><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a> — Arch only, with LUKS.</li>
+<li><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a> — Arch and Windows, with LUKS.</li>
+</ul>
+<pre>curl -O https://henrique-temp.codeberg.page/install.conf
+curl -O https://henrique-temp.codeberg.page/install-btrfs-dual-boot.sh
+vim install.conf
+bash install-btrfs-dual-boot.sh</pre>
+<p>Check the disk in install.conf twice: the script erases the whole disk without asking for confirmation. It shows the model and size before starting, but it does not ask anything.</p>
+<p>Keep your filled-in install.conf. The Secure Boot scripts read the disk from it later.</p>
+
+<h2>After the first boot</h2>
+<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front.</p>
+<pre>for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.codeberg.page/$f"; done</pre>
+<ol>
+<li><a href="setup-snapper.sh">setup-snapper.sh</a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to.</li>
+<li><a href="secure-boot-enroll.sh">secure-boot-enroll.sh</a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch. Copy the backup file outside the PC when it finishes, then reboot.</li>
+<li><a href="secure-boot-tpm.sh">secure-boot-tpm.sh</a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</li>
+<li><a href="secure-boot-recovery-key.sh">secure-boot-recovery-key.sh</a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>
+<li><a href="secure-boot-status.sh">secure-boot-status.sh</a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
+<li><a href="setup-nvidia.sh">setup-nvidia.sh</a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</li>
+<li><a href="post-install.sh">post-install.sh</a> — prepares the system to receive a desktop environment, without installing one. This is also where git arrives.</li>
+</ol>
+<pre>bash setup-snapper.sh
+bash secure-boot-enroll.sh
+# copy the backup outside the PC, reboot, then:
+bash secure-boot-tpm.sh
+bash secure-boot-recovery-key.sh
+bash setup-nvidia.sh
+bash post-install.sh</pre>
+
+<h2>What the installation does</h2>
+<ul>
+<li>Partitions the disk with a 1 GiB ESP and a Btrfs root.</li>
+<li>Creates the @, @home, @cache, @flatpak, @machines, @portables, @log and @.snapshots subvolumes, mounted with noatime,compress=zstd:5.</li>
+<li>Builds the arch-linux.efi and arch-linux-fallback.efi UKIs and installs systemd-boot, with the editor disabled.</li>
+<li>Installs the base system, NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</li>
+<li>Creates the user, locks the root password and leaves emergency and rescue reachable without a root password.</li>
+</ul>
+</body>
+</html>
