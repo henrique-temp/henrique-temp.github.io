@@ -218,6 +218,7 @@ SYSTEM_PACKAGES=(
     cachyos-keyring
     cachyos-mirrorlist
     cachyos-v3-mirrorlist
+    cachyos-settings
     sudo
     systemd-ukify
     networkmanager
