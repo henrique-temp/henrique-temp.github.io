@@ -87,6 +87,29 @@ ADDONS="$ESP/loader/addons"
 ENTRIES="$ESP/loader/entries"
 KEY=/var/lib/sbctl/keys/db/db.key
 
+usage() {
+    cat <<USAGE
+snapshot-entries - systemd-boot entries for Snapper snapshots
+
+Usage:
+  snapshot-entries [sync]       reconcile entries with Snapper (default)
+  snapshot-entries list         snapshots and their entry state
+  snapshot-entries status       diagnose ESP, UKI, addons and unit
+  snapshot-entries prune        remove orphan entries only
+  snapshot-entries rollback N   boot snapshot N once, next boot only
+  snapshot-entries --help       this help
+
+Every entry boots the same UKI; a signed cmdline addon carries
+the rootflags of its snapshot, so an older root can be booted
+straight from the boot menu. The newest snapshots get entries,
+titled with date, description and number.
+
+Settings live in /etc/snapshot-entries.conf: KEEP, CONFIG,
+ESP, UKI and TITLE_PREFIX. sync, prune and rollback need root.
+See snapshot-entries(1).
+USAGE
+}
+
 # The newest snapshots, newest first:
 # number, date and description, tab separated
 snapshots() {
@@ -254,12 +277,13 @@ rollback() {
 
 case "${1:-sync}" in
     sync)     sync_entries ;;
+    -h|--help|help) usage ;;
     list)     list_entries ;;
     status)   status ;;
     prune)    prune ;;
     rollback) rollback "${2:-}" ;;
     *)
-        echo "usage: snapshot-entries [sync|list|status|prune|rollback N]" >&2
+        usage >&2
         exit 1
         ;;
 esac
@@ -306,6 +330,111 @@ PathChanged=/.snapshots
 
 [Install]
 WantedBy=multi-user.target
+EOF
+
+# The manpage, so snapshot-entries(1) answers offline
+sudo install -Dm644 /dev/stdin \
+    /usr/local/share/man/man1/snapshot-entries.1 <<'EOF'
+.TH SNAPSHOT-ENTRIES 1 "December 2026" "snapshot-entries" "User Commands"
+.SH NAME
+snapshot-entries \- systemd-boot entries for Snapper snapshots
+.SH SYNOPSIS
+.B snapshot-entries
+.RB [ sync | list | status | prune ]
+.br
+.B snapshot-entries rollback
+.I N
+.br
+.B snapshot-entries --help
+.SH DESCRIPTION
+.B snapshot-entries
+keeps one systemd-boot entry for each of the newest Snapper
+snapshots of the root subvolume. Every entry boots the same
+Unified Kernel Image; a signed kernel command line addon
+carries the
+.B rootflags
+of its snapshot, so an older root can be booted straight
+from the boot menu. Entries are titled with the snapshot
+date, description and number.
+.PP
+Reconciliation is automatic: a systemd path unit watches
+.B /.snapshots
+and runs
+.BR sync
+whenever a snapshot is created or deleted. Addons are signed
+with the sbctl key when it exists; before the secure-boot
+setup creates it, they are left unsigned and signed on the
+first sync after enrollment.
+.SH COMMANDS
+.TP
+.B sync
+Reconcile the ESP with the snapshot list: build missing
+addons, sign them, rewrite entries and remove orphans.
+This is the default with no argument. Needs root.
+.TP
+.B list
+Show the snapshots that get entries, newest first, with
+the state of each entry.
+.TP
+.B status
+Diagnose the ESP mount, the UKI, addon signing, the path
+unit and the entry count.
+.TP
+.B prune
+Remove only entries and addons whose snapshot is gone.
+Needs root.
+.TP
+.BI rollback " N"
+Boot snapshot
+.I N
+once, on the next boot only, through
+.BR "bootctl set-oneshot" .
+If that boot fails, the following one returns to normal.
+The definitive rollback stays with Snapper. Needs root.
+.TP
+.B --help
+Print usage and exit.
+.SH CONFIGURATION
+Settings live in
+.BR /etc/snapshot-entries.conf ,
+created once by the setup and never overwritten:
+.TP
+.B KEEP
+How many of the newest snapshots get an entry. Default 5.
+.TP
+.B CONFIG
+Snapper config name. Default root.
+.TP
+.B ESP
+Where the EFI system partition is mounted. Default /boot.
+.TP
+.B UKI
+Path of the Unified Kernel Image inside the ESP.
+Default /EFI/Linux/arch-linux.efi.
+.TP
+.B TITLE_PREFIX
+Start of every snapshot entry title. Default "Arch Linux".
+.SH FILES
+.TP
+.B /boot/loader/entries/arch-snapshot-N.conf
+The boot entry of snapshot N.
+.TP
+.B /boot/loader/addons/snapshot-N.addon.efi
+Its signed command line addon.
+.TP
+.B /etc/snapshot-entries.conf
+Configuration.
+.SH LIMITS
+All entries boot the current kernel. A snapshot taken before
+a kernel update may boot without its matching modules; the
+entries are meant to undo package and configuration changes.
+Kernel rollback remains a job for the fallback entry and
+the installation medium.
+.SH SEE ALSO
+.BR snapper (8),
+.BR bootctl (1),
+.BR sbctl (8),
+.BR ukify (1)
 EOF
 
 sudo systemctl enable --now snapshot-entries.path
