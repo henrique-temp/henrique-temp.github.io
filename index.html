@@ -26,10 +26,10 @@ code { font-family: monospace; }
 
 <h2>Download everything</h2>
 <p>The whole set, in one package:</p>
-<pre>curl -O https://henrique-temp.codeberg.page/arch-scripts.tar.gz
+<pre>curl -O https://henrique-temp.github.io/arch-scripts.tar.gz
 tar -xzf arch-scripts.tar.gz</pre>
 <p>Or in one line:</p>
-<pre>curl https://henrique-temp.codeberg.page/arch-scripts.tar.gz | tar -xz</pre>
+<pre>curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
 <p>Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> (install.conf and the installation scripts) and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> (install.conf and the Secure Boot scripts).</p>
 
 <h2>Installation</h2>
@@ -41,8 +41,8 @@ tar -xzf arch-scripts.tar.gz</pre>
 <li><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a> — Arch only, with LUKS.</li>
 <li><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a> — Arch and Windows, with LUKS.</li>
 </ul>
-<pre>curl -O https://henrique-temp.codeberg.page/install.conf
-curl -O https://henrique-temp.codeberg.page/install-btrfs-dual-boot.sh
+<pre>curl -O https://henrique-temp.github.io/install.conf
+curl -O https://henrique-temp.github.io/install-btrfs-dual-boot.sh
 vim install.conf
 bash install-btrfs-dual-boot.sh</pre>
 <p>Check the disk in install.conf twice: the script erases the whole disk without asking for confirmation. It shows the model and size before starting, but it does not ask anything.</p>
@@ -50,7 +50,7 @@ bash install-btrfs-dual-boot.sh</pre>
 
 <h2>After the first boot</h2>
 <p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front.</p>
-<pre>for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.codeberg.page/$f"; done</pre>
+<pre>for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
 <ol>
 <li><a href="setup-snapper.sh">setup-snapper.sh</a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to.</li>
 <li><a href="secure-boot-enroll.sh">secure-boot-enroll.sh</a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch. Copy the backup file outside the PC when it finishes, then reboot.</li>
