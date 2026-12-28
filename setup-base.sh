@@ -242,7 +242,9 @@ if ! command -v paru >/dev/null; then
     git pull
     rm -f ./*.pkg.tar.zst
     extra-x86_64-build
-    sudo pacman -U ./*.pkg.tar.zst
+    cp ./*.pkg.tar.zst /var/cache/paru/pkg/
+    repo-add /var/cache/paru/pkg/aur.db.tar.gz /var/cache/paru/pkg/paru-*.pkg.tar.zst
+    sudo pacman -Sy --needed paru
     cd "$HOME"
 fi
 
@@ -255,6 +257,13 @@ LocalRepo
 Chroot
 CleanAfter
 EOF
+
+# AUR packages every desktop shares, through paru.
+AUR_PACKAGES=(
+    ttf-ms-fonts
+)
+
+paru -S --needed "${AUR_PACKAGES[@]}"
 
 # PipeWire runs as a user service.
 systemctl --user enable --now \
