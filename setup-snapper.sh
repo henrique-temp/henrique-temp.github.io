@@ -105,7 +105,7 @@ Usage:
 Every entry boots the same UKI; a signed cmdline addon carries
 the rootflags of its snapshot, so an older root can be booted
 straight from the boot menu. The newest snapshots get entries,
-titled with date, description and number.
+titled with number, date and origin.
 
 Settings live in /etc/snapshot-entries.conf: KEEP, CONFIG,
 ESP, UKI and TITLE_PREFIX. sync, prune and rollback need root.
@@ -160,7 +160,7 @@ sync_entries() {
 
     while IFS=$'\t' read -r number date description; do
         [[ -n "$number" ]] || continue
-        local addon entry title sortkey
+        local addon entry origin version sortkey
         addon=$(addon_file "$number")
         entry=$(entry_file "$number")
 
@@ -183,18 +183,23 @@ sync_entries() {
             signed=$((signed + 1))
         fi
 
-        if [[ -n "$description" ]]; then
-            title="$TITLE_PREFIX ($date, $description, snapshot $number)"
-        else
-            title="$TITLE_PREFIX ($date, snapshot $number)"
-        fi
+        # Predictable title, NixOS style: number, date and
+        # origin, all derived. The free description stays
+        # in Snapper, out of the boot menu.
+        case "$description" in
+            timeline)  origin=timeline ;;
+            pacman\ *) origin=pacman ;;
+            *)         origin=manual ;;
+        esac
+        version="Snapshot $number, ${date:0:16}, $origin"
 
         # Snapshots group after the main entries,
         # newest first
         sortkey=$(printf 'arch-snapshot-%06d' $((999999 - number)))
 
         cat > "$entry.tmp" <<ENTRY
-title    $title
+title    $TITLE_PREFIX
+version  $version
 sort-key $sortkey
 uki      $UKI
 extra    /loader/snapshot-addons/snapshot-$number.addon.efi
@@ -362,7 +367,7 @@ carries the
 .B rootflags
 of its snapshot, so an older root can be booted straight
 from the boot menu. Entries are titled with the snapshot
-date, description and number.
+number, date and origin.
 .PP
 Reconciliation is automatic: a systemd path unit watches
 .B /.snapshots
