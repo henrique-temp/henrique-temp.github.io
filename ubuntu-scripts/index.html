@@ -246,17 +246,18 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-recovery-key.sh secure-boot-status.sh secure-boot-tpm.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/ubuntu-scripts/$f"; done</pre>
+    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-recovery-key.sh secure-boot-status.sh secure-boot-tpm.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-plasma.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/ubuntu-scripts/$f"; done</pre>
 </div>
 
 <ol class="steps">
-    <li><a href="setup-snapper.sh"><code>setup-snapper.sh</code></a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to. Timeline snapshots only: snap-pac and grub-btrfs are not in the Ubuntu archive, so there are no snapshots around apt transactions and no snapshot entries in the GRUB menu.</li>
+    <li><a href="setup-snapper.sh"><code>setup-snapper.sh</code></a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to. Plus grub-btrfs from upstream, pinned, putting the snapshots in the GRUB menu, with a daemon that regenerates it on every new snapshot. Timeline snapshots only: snap-pac is not in the archive, so there are no snapshots around apt transactions. A snapshot boots read-only; snapper rollback from inside it makes it permanent.</li>
     <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC. The TPM was already enrolled by the install script; this and the passphrase are the fallbacks.</li>
     <li><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
     <li><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — re-enrolls the TPM in the LUKS volume. Only needed as a repair, when a firmware, Secure Boot or Windows change makes the disk ask for the passphrase again.</li>
     <li><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules through ubuntu-drivers, prebuilt and signed by Canonical, with early KMS and the suspend and resume services. No MOK enrollment, no DKMS build.</li>
-    <li><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall, fonts and the snap pin, without installing a desktop. This is also where git arrives.</li>
-    <li><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop from the Noctalia APT repository: Umbriel + Noctalia, the login screen, the Plymouth boot splash and Firefox from the Mozilla repository. Other desktops get their own script later; run only the one you want.</li>
+    <li><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall and fonts, without installing a desktop. No desktop, no browser, no snap pin: those are desktop matters and live in the desktop scripts. This is also where git arrives.</li>
+    <li><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop from the Noctalia APT repository: Umbriel + Noctalia, the login screen, the Plymouth boot splash and Firefox from the Mozilla repository and the snap pin. Run only the desktop script you want.</li>
+    <li><a href="setup-plasma.sh"><code>setup-plasma.sh</code></a> — optional. Installs KDE Plasma without Kubuntu: piece by piece, no kubuntu-desktop metapackage, no recommendations, negative pins on kubuntu-* and a final check that none is installed. SDDM and the Plymouth spinner, no Kubuntu artwork. No browser or other programs beyond Dolphin and Konsole.</li>
     <li><a href="setup-dev.sh"><code>setup-dev.sh</code></a> — optional prototype. Development tools, today only Visual Studio Code from the Microsoft repository.</li>
     <li><a href="setup-gaming.sh"><code>setup-gaming.sh</code></a> — optional prototype. Gaming tools from Flathub: Heroic Games Launcher and ProtonUp-Qt.</li>
 </ol>
@@ -332,10 +333,12 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <span class="p">$</span> bash setup-base.sh</pre>
         </div>
     </li>
-    <li>Optional: install a desktop. For Umbriel:
+    <li>Optional: install a desktop, one of them. For Umbriel:
         <div class="term">
             <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash setup-umbriel.sh</pre>
+            <pre><span class="p">$</span> bash setup-umbriel.sh
+<span class="c"># or, for KDE Plasma without Kubuntu:</span>
+<span class="p">$</span> bash setup-plasma.sh</pre>
         </div>
     </li>
     <li>On a dual-boot variant, install Windows only now, after Ubuntu. The installer reuses the Windows and recovery partitions that are already there. Afterwards, boot Ubuntu once from the firmware menu and run <code>sudo update-grub</code>, so Windows appears in the GRUB menu.</li>
