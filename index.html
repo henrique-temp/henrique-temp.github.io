@@ -187,7 +187,56 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 
 <p>This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format. This page is temporary: it exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
 
-<h2><span class="step">00</span>Step by step</h2>
+<h2><span class="step">01</span>Download everything</h2>
+<p>The whole set, in one package:</p>
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
+</div>
+<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with install.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with install.conf and the Secure Boot scripts.</p>
+
+<h2 id="installation"><span class="step">02</span>Installation</h2>
+<p>Boot the Arch LiveCD, connect to the internet and download <code>install.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
+
+<div class="grid">
+    <div class="card">
+        <span class="tag">config</span>
+        <h3><a href="install.conf">install.conf</a></h3>
+        <p>The variables: name, username, passwords, disk. Edit this file before running anything.</p>
+    </div>
+    <div class="card">
+        <span class="tag">arch only</span>
+        <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
+        <p>Arch only, no encryption.</p>
+    </div>
+    <div class="card">
+        <span class="tag">dual-boot</span>
+        <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
+        <p>Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
+    </div>
+    <div class="card">
+        <span class="tag">arch only · luks</span>
+        <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
+        <p>Arch only, with LUKS encryption.</p>
+    </div>
+    <div class="card">
+        <span class="tag">dual-boot · luks</span>
+        <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
+        <p>Arch and Windows, with LUKS encryption. Install Arch first and Windows after.</p>
+    </div>
+</div>
+
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/install.conf
+<span class="p">$</span> curl -O https://henrique-temp.github.io/install-btrfs-luks-dual-boot.sh
+<span class="p">$</span> vim install.conf
+<span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
+</div>
+
+<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in install.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. And keep your filled-in install.conf: it holds your passwords, the Secure Boot scripts read the disk from it later, and it should never be uploaded anywhere.</div>
+
+<h2><span class="step">03</span>Step by step</h2>
 <p>Follow this, in order. The sections after it explain each part in more detail.</p>
 <ol class="steps">
     <li>Before installing anything, enter the firmware setup. Enable the TPM and put Secure Boot in Setup Mode. Save and exit.</li>
@@ -249,56 +298,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
 </ol>
 
-<h2><span class="step">01</span>Download everything</h2>
-<p>The whole set, in one package:</p>
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
-</div>
-<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with install.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with install.conf and the Secure Boot scripts.</p>
-
-<h2 id="installation"><span class="step">02</span>Installation</h2>
-<p>Boot the Arch LiveCD, connect to the internet and download <code>install.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
-
-<div class="grid">
-    <div class="card">
-        <span class="tag">config</span>
-        <h3><a href="install.conf">install.conf</a></h3>
-        <p>The variables: name, username, passwords, disk. Edit this file before running anything.</p>
-    </div>
-    <div class="card">
-        <span class="tag">arch only</span>
-        <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
-        <p>Arch only, no encryption.</p>
-    </div>
-    <div class="card">
-        <span class="tag">dual-boot</span>
-        <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
-        <p>Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
-    </div>
-    <div class="card">
-        <span class="tag">arch only · luks</span>
-        <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
-        <p>Arch only, with LUKS encryption.</p>
-    </div>
-    <div class="card">
-        <span class="tag">dual-boot · luks</span>
-        <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
-        <p>Arch and Windows, with LUKS encryption. Install Arch first and Windows after.</p>
-    </div>
-</div>
-
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/install.conf
-<span class="p">$</span> curl -O https://henrique-temp.github.io/install-btrfs-luks-dual-boot.sh
-<span class="p">$</span> vim install.conf
-<span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
-</div>
-
-<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in install.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. And keep your filled-in install.conf: it holds your passwords, the Secure Boot scripts read the disk from it later, and it should never be uploaded anywhere.</div>
-
-<h2 id="after"><span class="step">03</span>After the first boot</h2>
+<h2 id="after"><span class="step">04</span>After the first boot</h2>
 <p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, install.conf included.</p>
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
@@ -326,7 +326,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <span class="p">$</span> bash post-install.sh</pre>
 </div>
 
-<h2><span class="step">04</span>What the installation does</h2>
+<h2><span class="step">05</span>What the installation does</h2>
 <table>
     <tr><th>Part</th><th>How</th></tr>
     <tr><td>Partitions</td><td>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</td></tr>
