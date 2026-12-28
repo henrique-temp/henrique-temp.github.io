@@ -353,6 +353,12 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
 </ol>
 
+<div style="margin-top:4rem;padding:1.2rem 1.4rem;border:1px dashed var(--accent);border-radius:12px">
+    <p style="margin:0 0 .4rem"><strong><code>snapshot-entries</code></strong> — the snapshot boot-entry program from the Snapper setup, also on its own.</p>
+    <p style="margin:0 0 .8rem">systemd-boot entries for the newest Snapper snapshots, each booting the same UKI with a signed cmdline addon. Born as a heredoc in these scripts; packaged separately in case it grows into a utility of its own.</p>
+    <p style="margin:0"><a href="snapshot-entries.tar.gz">Download snapshot-entries.tar.gz</a> · <code>tar -xzf snapshot-entries.tar.gz &amp;&amp; cd snapshot-entries &amp;&amp; sudo bash install.sh</code></p>
+</div>
+
 <footer>arch-scripts — a personal installation, written down. Temporary page.</footer>
 
 </div>
