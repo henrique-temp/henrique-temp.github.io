@@ -8,8 +8,9 @@
 # Umbriel and Noctalia are not in the Ubuntu archive. They
 # come from the Noctalia APT repository, which publishes
 # packages for Ubuntu 26.04. Firefox comes from the Mozilla
-# repository, because the Ubuntu firefox package is a snap
-# and snapd is pinned out in setup-base.sh.
+# repository, because the Ubuntu firefox package is a snap.
+# Snap is a desktop matter, so snapd is pinned out here,
+# in the desktop script, not in setup-base.sh.
 #
 # Run after setup-base.sh, as your user, not with sudo.
 # Safe to run again.
@@ -23,6 +24,15 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 
+# Snap stays out: pin snapd so no apt package can pull it
+# in as a dependency, Firefox included. Delete this pin
+# if you ever want snaps.
+sudo install -Dm644 /dev/stdin /etc/apt/preferences.d/no-snap.pref <<'EOF'
+Package: snapd
+Pin: release a=*
+Pin-Priority: -10
+EOF
+
 # The Noctalia repository: signing key, then the source
 # file for Ubuntu 26.04.
 wget -O /tmp/nickh-archive-keyring.deb \
@@ -34,7 +44,7 @@ sudo wget -O /etc/apt/sources.list.d/noctalia-resolute.sources \
 # The Mozilla repository, for the real Firefox .deb.
 sudo install -d -m 0755 /etc/apt/keyrings
 wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O- \
-    | sudo tee /etc/apt/keyrings/packages.mozilla.org.asc > /dev/null
+    | sudo install -Dm644 /dev/stdin /etc/apt/keyrings/packages.mozilla.org.asc
 sudo install -Dm644 /dev/stdin /etc/apt/sources.list.d/mozilla.sources <<'EOF'
 Types: deb
 URIs: https://packages.mozilla.org/apt

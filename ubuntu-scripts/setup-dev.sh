@@ -16,12 +16,11 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 
 # Visual Studio Code from the Microsoft repository, the
-# Ubuntu equivalent of the AUR package. The snap is pinned
-# out in setup-base.sh.
+# Ubuntu equivalent of the AUR package.
 sudo install -d -m 0755 /etc/apt/keyrings
 wget -qO- https://packages.microsoft.com/keys/microsoft.asc \
     | gpg --dearmor \
-    | sudo tee /etc/apt/keyrings/packages.microsoft.gpg > /dev/null
+    | sudo install -Dm644 /dev/stdin /etc/apt/keyrings/packages.microsoft.gpg
 sudo install -Dm644 /dev/stdin /etc/apt/sources.list.d/vscode.sources <<'EOF'
 Types: deb
 URIs: https://packages.microsoft.com/repos/code

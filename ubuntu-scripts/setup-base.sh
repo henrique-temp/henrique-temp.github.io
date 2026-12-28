@@ -161,16 +161,6 @@ sudo apt-get install -y \
     "${DESKTOP_SUPPORT_PACKAGES[@]}" \
     "${FONT_PACKAGES[@]}"
 
-# Snap stays out: pin snapd so no apt package can pull it
-# in as a dependency, Firefox included. Firefox itself
-# comes from the Mozilla repository, in setup-umbriel.sh.
-# Delete this pin if you ever want snaps.
-sudo install -Dm644 /dev/stdin /etc/apt/preferences.d/no-snap.pref <<'EOF'
-Package: snapd
-Pin: release a=*
-Pin-Priority: -10
-EOF
-
 # Create the standard user directories (Documents, Downloads, ...)
 xdg-user-dirs-update
 
