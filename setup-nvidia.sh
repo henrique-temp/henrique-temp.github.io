@@ -4,7 +4,7 @@
 # and wire them into the boot: early KMS in the UKIs and the
 # suspend/resume services.
 #
-# Run after the secure-boot scripts, before post-install.sh.
+# Run after the secure-boot scripts, before setup-base.sh.
 # Run as your user, not with sudo. Safe to run again.
 #
 # The prebuilt nvidia-open package matches the stock linux

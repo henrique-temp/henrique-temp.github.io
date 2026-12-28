@@ -246,7 +246,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
+    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
 </div>
 
 <ol class="steps">
@@ -256,7 +256,8 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>
     <li><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
     <li><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</li>
-    <li><a href="post-install.sh"><code>post-install.sh</code></a> — prepares the system to receive a desktop environment, without installing one. This is also where git arrives.</li>
+    <li><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall, fonts and the AUR setup, without installing a desktop. This is also where git arrives.</li>
+    <li><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop: Umbriel + Noctalia, the login screen and the Plymouth boot splash. Other desktops get their own script later; run only the one you want.</li>
 </ol>
 
 <div class="term">
@@ -267,7 +268,9 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <span class="p">$</span> bash secure-boot-tpm.sh
 <span class="p">$</span> bash secure-boot-recovery-key.sh
 <span class="p">$</span> bash setup-nvidia.sh
-<span class="p">$</span> bash post-install.sh</pre>
+<span class="p">$</span> bash setup-base.sh
+<span class="c"># optional, only if you want the Umbriel desktop:</span>
+<span class="p">$</span> bash setup-umbriel.sh</pre>
 </div>
 
 <h2><span class="step">04</span>What the installation does</h2>
@@ -331,12 +334,18 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     </li>
     <li>Save the recovery key outside the PC.</li>
     <li>Reboot again. This time the TPM should unlock the disk by itself, with no password.</li>
-    <li>Check the result, then install the NVIDIA driver and run the post-install:
+    <li>Check the result, then install the NVIDIA driver and run setup-base:
         <div class="term">
             <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
             <pre><span class="p">$</span> bash secure-boot-status.sh
 <span class="p">$</span> bash setup-nvidia.sh
-<span class="p">$</span> bash post-install.sh</pre>
+<span class="p">$</span> bash setup-base.sh</pre>
+    </li>
+    <li>Optional: install a desktop. For Umbriel:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash setup-umbriel.sh</pre>
+        </div>
         </div>
     </li>
     <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
