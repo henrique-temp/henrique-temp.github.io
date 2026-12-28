@@ -181,7 +181,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
         <span class="badge">luks + tpm 2.0</span>
         <span class="badge">shim + grub</span>
         <span class="badge">secure boot</span>
-        <span class="badge">debootstrap</span>
+        <span class="badge">mmdebstrap</span>
     </div>
 </header>
 
@@ -280,7 +280,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
     <tr><td>Boot</td><td>shim and the signed GRUB, the Canonical chain, with the factory Secure Boot keys untouched. The menu stays visible for five seconds and os-prober stays on, so Windows appears in it after being installed.</td></tr>
     <tr><td>Encryption</td><td>LUKS2 with the Argon2id passphrase slot, the TPM 2.0 enrolled during the installation and sealed to PCR 7, and the passphrase as fallback. No PIN.</td></tr>
-    <tr><td>Base system</td><td>Bootstrapped with debootstrap, then ubuntu-minimal and the generic kernel from the archive, NetworkManager with systemd-resolved, sudo for the sudo group and the services I use from the first boot.</td></tr>
+    <tr><td>Base system</td><td>Bootstrapped with mmdebstrap, with the updates and security mirrors from the start, then ubuntu-minimal and the generic kernel from the archive, NetworkManager with systemd-resolved, sudo for the sudo group and the services I use from the first boot.</td></tr>
     <tr><td>User</td><td>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
 </table>
 

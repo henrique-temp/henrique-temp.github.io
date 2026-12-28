@@ -2,7 +2,7 @@
 
 # Install Ubuntu 26.04 LTS (single-boot, no encryption):
 # partition the disk, set up Btrfs, bootstrap with
-# debootstrap and install GRUB.
+# mmdebstrap and install GRUB.
 #
 # Run in the Ubuntu 26.04 LiveCD ("Try Ubuntu"), from the
 # folder holding system.conf and disk.conf, after editing
@@ -58,7 +58,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 # Tools the LiveCD needs for this script
 apt-get update
-apt-get install -y debootstrap gdisk dosfstools btrfs-progs cryptsetup
+apt-get install -y mmdebstrap gdisk dosfstools btrfs-progs cryptsetup
 
 # Partitioning
 # Show the disk that is about to be erased.
@@ -118,18 +118,32 @@ done
 mount -m -o umask=0077 "$ESP" "${MOUNTPOINT}/boot/efi"
 
 # Bootstrap the base system. This is the pacstrap of the
-# Ubuntu world: debootstrap lays down the minimal system,
-# apt inside the chroot does the rest.
-debootstrap \
-    --arch=amd64 \
-    --components=main,restricted,universe,multiverse \
+# Ubuntu world: mmdebstrap lays down the minimal system,
+# resolving dependencies with apt itself, and apt inside
+# the chroot does the rest. The updates and security
+# mirrors are here from the start, so the system is born
+# patched instead of catching up afterwards.
+# The keyring is named on purpose: mmdebstrap only guesses
+# the Ubuntu one when distro-info-data happens to be there.
+# check/empty is skipped because the subvolumes and /boot
+# are already mounted under $MOUNTPOINT, and output/dev
+# because systemd mounts devtmpfs over /dev at boot anyway.
+mmdebstrap \
+    --mode=root \
+    --variant=debootstrap \
+    --architectures=amd64 \
+    --components="main,restricted,universe,multiverse" \
+    --keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg \
+    --skip=check/empty,output/dev \
     "$UBUNTU_RELEASE" \
     "$MOUNTPOINT" \
-    https://br.archive.ubuntu.com/ubuntu/
+    "deb https://br.archive.ubuntu.com/ubuntu/ $UBUNTU_RELEASE main restricted universe multiverse" \
+    "deb https://br.archive.ubuntu.com/ubuntu/ $UBUNTU_RELEASE-updates main restricted universe multiverse" \
+    "deb https://security.ubuntu.com/ubuntu/ $UBUNTU_RELEASE-security main restricted universe multiverse"
 
 # Package sources, in the deb822 format Ubuntu uses since
-# 24.04. debootstrap leaves a one-line sources.list with
-# only main; replace it with the full default file.
+# 24.04. mmdebstrap leaves a one-line sources.list from
+# the mirrors above; replace it with the full default file.
 rm -f "$MOUNTPOINT/etc/apt/sources.list"
 mkdir -p "$MOUNTPOINT/etc/apt/sources.list.d"
 cat > "$MOUNTPOINT/etc/apt/sources.list.d/ubuntu.sources" <<EOF
