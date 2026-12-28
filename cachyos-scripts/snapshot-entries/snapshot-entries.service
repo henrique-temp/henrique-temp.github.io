@@ -1,0 +1,6 @@
+[Unit]
+Description=Reconcile systemd-boot snapshot entries
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/snapshot-entries
