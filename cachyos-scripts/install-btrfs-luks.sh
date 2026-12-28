@@ -337,6 +337,9 @@ SYSTEMD_SERVICES=(
     systemd-resolved.service
     systemd-oomd.service
     systemd-boot-update.service
+    ananicy-cpp.service
+    pci-latency.service
+    cachyos-iw-set-regdomain.path
 )
 
 systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
