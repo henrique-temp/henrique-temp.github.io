@@ -93,6 +93,14 @@ require_root() {
 
 sync_entries() {
     require_root
+
+    # Never write entries pointing at a UKI that is not
+    # there: systemd-boot hides them and the menu is empty.
+    if [[ ! -f "$ESP$UKI" ]]; then
+        echo "snapshot-entries: $ESP$UKI does not exist, check UKI in /etc/snapshot-entries.conf" >&2
+        exit 1
+    fi
+
     lock
     mkdir -p "$ADDONS" "$ENTRIES"
 
