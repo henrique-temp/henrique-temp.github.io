@@ -187,6 +187,68 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 
 <p>This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format. This page is temporary: it exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
 
+<h2><span class="step">00</span>Step by step</h2>
+<p>Follow this, in order. The sections after it explain each part in more detail.</p>
+<ol class="steps">
+    <li>Before installing anything, enter the firmware setup. Enable the TPM and put Secure Boot in Setup Mode. Save and exit.</li>
+    <li>Boot the Arch LiveCD and connect to the internet.</li>
+    <li>Download and extract the scripts:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
+<span class="p">$</span> cd arch-scripts</pre>
+        </div>
+    </li>
+    <li>Edit <code>install.conf</code> with your name, username, passwords and the right disk. Check the disk twice: it will be erased without asking.</li>
+    <li>Run the installation variant you want, for example:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
+        </div>
+    </li>
+    <li>Reboot into the installed system and log in as your user.</li>
+    <li>Download and extract the scripts again, the same way:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
+<span class="p">$</span> cd arch-scripts</pre>
+        </div>
+    </li>
+    <li>Edit <code>install.conf</code> again, at least the disk, so the Secure Boot scripts read the right one. The passwords are not needed from here on.</li>
+    <li>Run Snapper first, so every later step has a snapshot to fall back to:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash setup-snapper.sh</pre>
+        </div>
+    </li>
+    <li>Enroll the Secure Boot keys:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash secure-boot-enroll.sh</pre>
+        </div>
+    </li>
+    <li>Copy the encrypted backup of the keys outside the PC, and keep its password outside the PC too.</li>
+    <li>Reboot. Secure Boot may already be enabled; if it is not, enable it in the firmware now. The disk still asks for the LUKS password at this point, and that is expected.</li>
+    <li>Enroll the TPM and create the recovery key:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash secure-boot-tpm.sh
+<span class="p">$</span> bash secure-boot-recovery-key.sh</pre>
+        </div>
+    </li>
+    <li>Save the recovery key outside the PC.</li>
+    <li>Reboot again. This time the TPM should unlock the disk by itself, with no password.</li>
+    <li>Check the result, then install the NVIDIA driver and run the post-install:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash secure-boot-status.sh
+<span class="p">$</span> bash setup-nvidia.sh
+<span class="p">$</span> bash post-install.sh</pre>
+        </div>
+    </li>
+    <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
+</ol>
+
 <h2><span class="step">01</span>Download everything</h2>
 <p>The whole set, in one package:</p>
 <div class="term">
