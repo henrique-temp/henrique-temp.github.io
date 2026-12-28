@@ -246,7 +246,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-development.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
+    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
 </div>
 
 <ol class="steps">
@@ -258,7 +258,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <li><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</li>
     <li><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall, fonts and the AUR setup, without installing a desktop. This is also where git arrives.</li>
     <li><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop: Umbriel + Noctalia, the login screen and the Plymouth boot splash. Other desktops get their own script later; run only the one you want.</li>
-    <li><a href="setup-development.sh"><code>setup-development.sh</code></a> — optional prototype. Development tools from the AUR, today only Visual Studio Code.</li>
+    <li><a href="setup-dev.sh"><code>setup-dev.sh</code></a> — optional prototype. Development tools from the AUR, today only Visual Studio Code.</li>
     <li><a href="setup-gaming.sh"><code>setup-gaming.sh</code></a> — optional prototype. Gaming tools from the AUR: Heroic Games Launcher and ProtonUp-Qt.</li>
 </ol>
 
