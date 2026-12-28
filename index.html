@@ -237,7 +237,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in install.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. And keep your filled-in install.conf: it holds your passwords, the Secure Boot scripts read the disk from it later, and it should never be uploaded anywhere.</div>
 
 <h2 id="after"><span class="step">03</span>After the first boot</h2>
-<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front.</p>
+<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, install.conf included.</p>
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
     <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh post-install.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
