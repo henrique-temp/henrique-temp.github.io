@@ -12,8 +12,12 @@
 set -euo pipefail
 
 # Load the variables from system.conf and disk.conf, in this folder
-source ./system.conf
-source ./disk.conf
+# Read the config files next to this script,
+# wherever it is run from
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+source "$SCRIPT_DIR/system.conf"
+source "$SCRIPT_DIR/disk.conf"
 
 # Check that the required variables are set and valid
 [[

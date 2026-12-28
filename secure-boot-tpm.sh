@@ -11,7 +11,11 @@
 set -euo pipefail
 
 # Load DISK from disk.conf, in this folder
-source ./disk.conf
+# Read the config files next to this script,
+# wherever it is run from
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+source "$SCRIPT_DIR/disk.conf"
 ROOT="${DISK}2"
 
 PCR_PUBLIC_KEY="/etc/systemd/tpm2-pcr-public-key-initrd.pem"
