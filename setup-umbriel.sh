@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 
-# Install the desktop: Umbriel + Noctalia, the login screen,
-# the Plymouth boot splash and the desktop programs.
-# 04-arch-setup-base.sh prepared the substrate without
-# choosing a desktop; this script is the choice.
+# Install the Umbriel desktop: Umbriel + Noctalia, the login
+# screen, the Plymouth boot splash and the desktop programs.
+# This script is optional: setup-base.sh prepared the system
+# without choosing a desktop, and this is one of the choices.
 #
-# Run after 04-arch-setup-base.sh, as your user, not with
-# sudo. Safe to run again.
+# Run after setup-base.sh, as your user, not with sudo.
+# Safe to run again.
 
 # Set protections for the following script
 set -euo pipefail
@@ -99,7 +99,7 @@ sudo pacman -S --needed \
     "${APPLICATION_PACKAGES[@]}"
 
 # AUR packages through paru: clean chroot builds into the
-# local repository, configured in 04-arch-setup-base.sh.
+# local repository, configured in setup-base.sh.
 paru -S --needed "${AUR_PACKAGES[@]}"
 
 # Sign the rebuilt UKIs again.
