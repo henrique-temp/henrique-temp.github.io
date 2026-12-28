@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>picanco.dev — scripts</title>
-<meta name="description" content="My installation scripts: arch-scripts and cachyos-scripts.">
+<meta name="description" content="My installation scripts: arch-scripts, cachyos-scripts and ubuntu-scripts.">
 <style>
 :root {
     --bg: #0d1117;
@@ -14,6 +14,7 @@
     --muted: #9aa7b4;
     --arch: #1793d1;
     --cachy: #00aa8d;
+    --ubuntu: #e95420;
     --radius: 14px;
 }
 @media (prefers-color-scheme: light) {
@@ -66,7 +67,7 @@ main {
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 1.25rem;
     width: 100%;
-    max-width: 760px;
+    max-width: 1080px;
 }
 .choice {
     display: block;
@@ -82,6 +83,7 @@ main {
 .choice:hover { transform: translateY(-2px); }
 .choice.arch:hover { border-color: var(--arch); }
 .choice.cachy:hover { border-color: var(--cachy); }
+.choice.ubuntu:hover { border-color: var(--ubuntu); }
 .choice .name {
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
     font-size: clamp(1.5rem, 4.5vw, 2rem);
@@ -90,6 +92,7 @@ main {
 }
 .choice.arch .name .accent { color: var(--arch); }
 .choice.cachy .name .accent { color: var(--cachy); }
+.choice.ubuntu .name .accent { color: var(--ubuntu); }
 .choice .sub { color: var(--muted); margin-top: .6rem; font-size: .98rem; }
 footer {
     padding: 1.5rem 1.25rem;
@@ -118,6 +121,10 @@ footer {
         <a class="choice cachy" href="cachyos-scripts/">
             <div class="name"><span class="accent">cachyos</span>-scripts</div>
             <div class="sub">CachyOS, my way</div>
+        </a>
+        <a class="choice ubuntu" href="ubuntu-scripts/">
+            <div class="name"><span class="accent">ubuntu</span>-scripts</div>
+            <div class="sub">Ubuntu, my way</div>
         </a>
     </div>
 </main>

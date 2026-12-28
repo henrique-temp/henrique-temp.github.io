@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ubuntu-scripts — Ubuntu, my way</title>
+<meta name="description" content="The scripts I use to install Ubuntu my way: Btrfs with subvolumes, LUKS with TPM 2.0 unlock, shim and GRUB signed by Canonical, and as little interaction as possible.">
+<style>
+:root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface-2: #1c2129;
+    --border: #2a3038;
+    --text: #e6edf3;
+    --muted: #9aa7b4;
+    --accent: #e95420;
+    --accent-soft: rgba(233, 84, 32, .14);
+    --green: #3fb950;
+    --amber: #d29922;
+    --radius: 14px;
+}
+@media (prefers-color-scheme: light) {
+    :root {
+        --bg: #f6f8fa;
+        --surface: #ffffff;
+        --surface-2: #eef1f4;
+        --border: #d8dee4;
+        --text: #1f2328;
+        --muted: #5b6672;
+        --accent-soft: rgba(233, 84, 32, .1);
+    }
+}
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.65;
+}
+.wrap { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem; }
+header {
+    padding: 4.5rem 0 2.5rem;
+    text-align: center;
+}
+.logo {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: clamp(2.2rem, 7vw, 3.4rem);
+    font-weight: 700;
+    letter-spacing: -.03em;
+    margin: 0;
+}
+.logo .ubuntu { color: var(--accent); }
+.tagline { color: var(--muted); font-size: 1.12rem; max-width: 620px; margin: 1rem auto 0; }
+.badges { margin-top: 1.5rem; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+.badge {
+    font-size: .8rem;
+    font-family: ui-monospace, Consolas, monospace;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: .2rem .75rem;
+}
+h2 {
+    font-size: 1.45rem;
+    letter-spacing: -.01em;
+    margin: 3rem 0 .75rem;
+    padding-bottom: .45rem;
+    border-bottom: 1px solid var(--border);
+}
+h2 .step { color: var(--accent); font-family: ui-monospace, Consolas, monospace; font-size: 1rem; margin-right: .5rem; }
+p { margin: .75rem 0; }
+.muted { color: var(--muted); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; }
+.term {
+    position: relative;
+    background: #010409;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 1rem 0;
+    overflow: hidden;
+}
+.term-bar {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .55rem .9rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.r { background: #f85149; } .dot.y { background: #d29922; } .dot.g { background: #3fb950; }
+.term-title { margin-left: .5rem; font-size: .8rem; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+.copy {
+    margin-left: auto;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: .78rem;
+    padding: .15rem .6rem;
+    cursor: pointer;
+}
+.copy:hover { color: var(--text); border-color: var(--accent); }
+.term pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    color: #e6edf3;
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .9rem;
+    line-height: 1.55;
+}
+.term .c { color: #7d8590; }
+.term .p { color: var(--green); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.2rem;
+}
+.card h3 { margin: 0 0 .4rem; font-size: 1rem; font-family: ui-monospace, Consolas, monospace; }
+.card p { margin: 0; color: var(--muted); font-size: .94rem; }
+.card .tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
+ol.steps { padding-left: 1.4rem; }
+ol.steps li { margin: .55rem 0; }
+ol.steps li::marker { color: var(--accent); font-weight: 700; }
+.warn {
+    border: 1px solid var(--amber);
+    background: rgba(210, 153, 34, .08);
+    border-radius: var(--radius);
+    padding: .9rem 1.15rem;
+    margin: 1.25rem 0;
+}
+.warn strong { color: var(--amber); }
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .95rem; }
+th, td { text-align: left; padding: .55rem .7rem; border-bottom: 1px solid var(--border); }
+th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; text-align: center; }
+.portal-bar {
+    background: #ffffff;
+    border-bottom: 1px solid #d8dee4;
+    padding: .45rem 1.25rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+}
+.portal-bar .home {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-weight: 900;
+    font-size: 1.05rem;
+    color: #000000;
+    letter-spacing: -.02em;
+}
+.portal-bar nav { display: flex; gap: 1rem; font-size: .85rem; }
+.portal-bar nav span { color: #444444; cursor: pointer; }
+.portal-bar nav span:hover { color: #000000; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="portal-bar">
+    <span class="home">picanco.dev</span>
+    <nav>
+        <span>home</span>
+        <span>nerdmachina</span>
+        <span>contraplano</span>
+        <span>github</span>
+    </nav>
+</div>
+<div class="wrap">
+
+<header>
+    <h1 class="logo"><span class="ubuntu">ubuntu</span>-scripts</h1>
+    <p class="tagline">The scripts I use to install Ubuntu my way: Btrfs with subvolumes, LUKS unlocked by the TPM 2.0, shim and GRUB signed by Canonical, and as little interaction as possible.</p>
+    <div class="badges">
+        <span class="badge">btrfs</span>
+        <span class="badge">luks + tpm 2.0</span>
+        <span class="badge">shim + grub</span>
+        <span class="badge">secure boot</span>
+        <span class="badge">debootstrap</span>
+    </div>
+</header>
+
+<p>This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format. This page is temporary: it exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
+
+<h2><span class="step">01</span>Download everything</h2>
+<p>The whole set, in one package:</p>
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> curl https://henrique-temp.github.io/ubuntu-scripts/ubuntu-scripts.tar.gz | tar -xz</pre>
+</div>
+<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with system.conf, disk.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with disk.conf and the Secure Boot scripts.</p>
+
+<h2 id="installation"><span class="step">02</span>Installation</h2>
+<p>Boot the Ubuntu 26.04 LiveCD, choose &ldquo;Try Ubuntu&rdquo;, connect to the internet and download <code>system.conf</code>, <code>disk.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows. The encrypted variants enroll the TPM 2.0 during the installation itself, so the first boot already unlocks the disk by itself.</p>
+
+<div class="grid">
+    <div class="card">
+        <span class="tag">config</span>
+        <h3><a href="system.conf">system.conf</a></h3>
+        <p>The variables: name, username, passwords, hostname, locale. Edit this file before running anything.</p>
+    </div>
+    <div class="card">
+        <span class="tag">config</span>
+        <h3><a href="disk.conf">disk.conf</a></h3>
+        <p>One line: the disk to erase and install on. The TPM and recovery scripts read it later, so it stays useful after the installation.</p>
+    </div>
+    <div class="card">
+        <span class="tag">ubuntu only</span>
+        <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
+        <p>Ubuntu only, no encryption. /boot lives inside the root subvolume.</p>
+    </div>
+    <div class="card">
+        <span class="tag">dual-boot</span>
+        <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
+        <p>Ubuntu and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
+    </div>
+    <div class="card">
+        <span class="tag">ubuntu only · luks + tpm</span>
+        <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
+        <p>Ubuntu only, with LUKS encryption and TPM 2.0 unlock enrolled from the start. An unencrypted ext4 /boot sits in front of the LUKS root, the layout the Ubuntu installer uses.</p>
+    </div>
+    <div class="card">
+        <span class="tag">dual-boot · luks + tpm</span>
+        <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
+        <p>Ubuntu and Windows, with LUKS encryption and TPM 2.0 unlock enrolled from the start. Install Ubuntu first and Windows after.</p>
+    </div>
+</div>
+
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/ubuntu-scripts/system.conf
+<span class="p">$</span> curl -O https://henrique-temp.github.io/ubuntu-scripts/disk.conf
+<span class="p">$</span> curl -O https://henrique-temp.github.io/ubuntu-scripts/install-btrfs-luks-dual-boot.sh
+<span class="p">$</span> vim system.conf disk.conf
+<span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
+</div>
+
+<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in disk.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. Your filled-in system.conf holds your passwords and should never be uploaded anywhere; after the installation it can be deleted. disk.conf is the one worth keeping. Secure Boot stays on with the factory keys the whole time: shim, GRUB and the kernel are signed by Canonical, so there is no Setup Mode and nothing to enroll. Only the TPM 2.0 needs to be enabled in the firmware.</div>
+
+<h2 id="after"><span class="step">03</span>After the first boot</h2>
+<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-recovery-key.sh secure-boot-status.sh secure-boot-tpm.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/ubuntu-scripts/$f"; done</pre>
+</div>
+
+<ol class="steps">
+    <li><a href="setup-snapper.sh"><code>setup-snapper.sh</code></a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to. Timeline snapshots only: snap-pac and grub-btrfs are not in the Ubuntu archive, so there are no snapshots around apt transactions and no snapshot entries in the GRUB menu.</li>
+    <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC. The TPM was already enrolled by the install script; this and the passphrase are the fallbacks.</li>
+    <li><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
+    <li><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — re-enrolls the TPM in the LUKS volume. Only needed as a repair, when a firmware, Secure Boot or Windows change makes the disk ask for the passphrase again.</li>
+    <li><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules through ubuntu-drivers, prebuilt and signed by Canonical, with early KMS and the suspend and resume services. No MOK enrollment, no DKMS build.</li>
+    <li><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall, fonts and the snap pin, without installing a desktop. This is also where git arrives.</li>
+    <li><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop from the Noctalia APT repository: Umbriel + Noctalia, the login screen, the Plymouth boot splash and Firefox from the Mozilla repository. Other desktops get their own script later; run only the one you want.</li>
+    <li><a href="setup-dev.sh"><code>setup-dev.sh</code></a> — optional prototype. Development tools, today only Visual Studio Code from the Microsoft repository.</li>
+    <li><a href="setup-gaming.sh"><code>setup-gaming.sh</code></a> — optional prototype. Gaming tools from Flathub: Heroic Games Launcher and ProtonUp-Qt.</li>
+</ol>
+
+<div class="term">
+    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
+    <pre><span class="p">$</span> bash setup-snapper.sh
+<span class="p">$</span> bash secure-boot-recovery-key.sh
+<span class="c"># save the recovery key outside the PC, then:</span>
+<span class="p">$</span> bash secure-boot-status.sh
+<span class="p">$</span> bash setup-nvidia.sh
+<span class="p">$</span> bash setup-base.sh
+<span class="c"># optional, only if you want the Umbriel desktop:</span>
+<span class="p">$</span> bash setup-umbriel.sh</pre>
+</div>
+
+<h2><span class="step">04</span>What the installation does</h2>
+<table>
+    <tr><th>Part</th><th>How</th></tr>
+    <tr><td>Partitions</td><td>1 GiB ESP on /boot/efi and a Btrfs root; encrypted variants add a 2 GiB unencrypted ext4 /boot in front of the LUKS root, the layout the Ubuntu installer uses, so GRUB never opens the LUKS volume. Dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</td></tr>
+    <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
+    <tr><td>Boot</td><td>shim and the signed GRUB, the Canonical chain, with the factory Secure Boot keys untouched. The menu stays visible for five seconds and os-prober stays on, so Windows appears in it after being installed.</td></tr>
+    <tr><td>Encryption</td><td>LUKS2 with the Argon2id passphrase slot, the TPM 2.0 enrolled during the installation and sealed to PCR 7, and the passphrase as fallback. No PIN.</td></tr>
+    <tr><td>Base system</td><td>Bootstrapped with debootstrap, then ubuntu-minimal and the generic kernel from the archive, NetworkManager with systemd-resolved, sudo for the sudo group and the services I use from the first boot.</td></tr>
+    <tr><td>User</td><td>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
+</table>
+
+<h2><span class="step">05</span>Step by step</h2>
+<p>Follow this, in order.</p>
+<ol class="steps">
+    <li>Before installing anything, enter the firmware setup. Enable the TPM 2.0 and leave Secure Boot on, with the factory keys. No Setup Mode, nothing to enroll. Save and exit.</li>
+    <li>Boot the Ubuntu 26.04 LiveCD, choose &ldquo;Try Ubuntu&rdquo; and connect to the internet.</li>
+    <li>Download and extract the scripts:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> curl https://henrique-temp.github.io/ubuntu-scripts/ubuntu-scripts.tar.gz | tar -xz
+<span class="p">$</span> cd ubuntu-scripts</pre>
+        </div>
+    </li>
+    <li>Edit <code>system.conf</code> with your name, username and passwords, and <code>disk.conf</code> with the right disk. Check the disk twice: it will be erased without asking.</li>
+    <li>Run the installation variant you want, for example:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
+        </div>
+    </li>
+    <li>Reboot into the installed system. On an encrypted variant this is the TPM test: the disk should unlock by itself, with no passphrase. If it asks, the passphrase from system.conf still works, and <code>secure-boot-tpm.sh</code> re-enrolls the TPM slot from the installed system.</li>
+    <li>Log in as your user, download and extract the scripts again, the same way:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> curl https://henrique-temp.github.io/ubuntu-scripts/ubuntu-scripts.tar.gz | tar -xz
+<span class="p">$</span> cd ubuntu-scripts</pre>
+        </div>
+    </li>
+    <li>Edit <code>disk.conf</code> so the TPM and recovery scripts read the right disk. system.conf is not needed from here on.</li>
+    <li>Run Snapper first, so every later step has a snapshot to fall back to:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash setup-snapper.sh</pre>
+        </div>
+    </li>
+    <li>On an encrypted variant, create the recovery key and save it outside the PC:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash secure-boot-recovery-key.sh
+<span class="p">$</span> bash secure-boot-status.sh</pre>
+        </div>
+    </li>
+    <li>Install the NVIDIA driver and run setup-base:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash setup-nvidia.sh
+<span class="p">$</span> bash setup-base.sh</pre>
+        </div>
+    </li>
+    <li>Optional: install a desktop. For Umbriel:
+        <div class="term">
+            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">ubuntu</span><button class="copy">copy</button></div>
+            <pre><span class="p">$</span> bash setup-umbriel.sh</pre>
+        </div>
+    </li>
+    <li>On a dual-boot variant, install Windows only now, after Ubuntu. The installer reuses the Windows and recovery partitions that are already there. Afterwards, boot Ubuntu once from the firmware menu and run <code>sudo update-grub</code>, so Windows appears in the GRUB menu.</li>
+</ol>
+
+<footer>ubuntu-scripts — a personal installation, written down. Temporary page.</footer>
+
+</div>
+<script>
+document.querySelectorAll('.copy').forEach(function (button) {
+    button.addEventListener('click', function () {
+        var pre = button.closest('.term').querySelector('pre');
+        var text = pre.innerText.replace(/^\$ /gm, '');
+        navigator.clipboard.writeText(text).then(function () {
+            button.textContent = 'copied';
+            setTimeout(function () { button.textContent = 'copy'; }, 1500);
+        });
+    });
+});
+</script>
+</body>
+</html>
