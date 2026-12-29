@@ -203,18 +203,16 @@ test -f "$MOUNTPOINT/boot/EFI/arch/fallback.efi"
 # Fstab
 BOOT_UUID=$(blkid -s UUID -o value "$BOOT")
 
-# The extra spaces keep the columns aligned
 cat > "$MOUNTPOINT/etc/fstab" <<EOF
-# <file system>                            <dir>                  <type>  <options>                          <dump> <pass>
-UUID=$BTRFS_UUID  /                      btrfs   $BTRFS_OPTIONS,subvol=@            0      0
-UUID=$BTRFS_UUID  /home                  btrfs   $BTRFS_OPTIONS,subvol=@home        0      0
-UUID=$BTRFS_UUID  /var/cache             btrfs   $BTRFS_OPTIONS,subvol=@cache       0      0
-UUID=$BTRFS_UUID  /var/lib/flatpak       btrfs   $BTRFS_OPTIONS,subvol=@flatpak     0      0
-UUID=$BTRFS_UUID  /var/lib/machines      btrfs   $BTRFS_OPTIONS,subvol=@machines    0      0
-UUID=$BTRFS_UUID  /var/lib/portables     btrfs   $BTRFS_OPTIONS,subvol=@portables   0      0
-UUID=$BTRFS_UUID  /var/log               btrfs   $BTRFS_OPTIONS,subvol=@log         0      0
-UUID=$BTRFS_UUID  /.snapshots            btrfs   $BTRFS_OPTIONS,subvol=@.snapshots  0      0
-UUID=$BOOT_UUID                             /boot                  vfat    umask=0077                         0      2
+UUID=$BTRFS_UUID / btrfs $BTRFS_OPTIONS,subvol=@ 0 0
+UUID=$BTRFS_UUID /home btrfs $BTRFS_OPTIONS,subvol=@home 0 0
+UUID=$BTRFS_UUID /var/cache btrfs $BTRFS_OPTIONS,subvol=@cache 0 0
+UUID=$BTRFS_UUID /var/lib/flatpak btrfs $BTRFS_OPTIONS,subvol=@flatpak 0 0
+UUID=$BTRFS_UUID /var/lib/machines btrfs $BTRFS_OPTIONS,subvol=@machines 0 0
+UUID=$BTRFS_UUID /var/lib/portables btrfs $BTRFS_OPTIONS,subvol=@portables 0 0
+UUID=$BTRFS_UUID /var/log btrfs $BTRFS_OPTIONS,subvol=@log 0 0
+UUID=$BTRFS_UUID /.snapshots btrfs $BTRFS_OPTIONS,subvol=@.snapshots 0 0
+UUID=$BOOT_UUID /boot vfat umask=0077 0 2
 EOF
 
 # Timezone
