@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+
+# arch-update: pacman -Syu with a safety net.
+#
+# Pins a named snapshot before updating, then the next boot
+# is checked by arch-update-check.service. A good boot
+# releases the pin; a bad one leaves a warning at login
+# with the rollback command. Nothing is undone by itself.
+#
+#   arch-update           update the system
+#   arch-update check     run the boot check now
+#   arch-update --help
+
+set -euo pipefail
+
+STATE=/var/lib/arch-update/pending
+NOTICE=/etc/motd.d/arch-update
+
+usage() {
+    cat <<USAGE
+arch-update - pacman -Syu with a safety net
+
+Usage:
+  arch-update          pin a snapshot, then update
+  arch-update check    check this boot against the update
+  arch-update --help   this help
+
+The next boot after an update is checked automatically.
+A good boot releases the pinned snapshot; a bad one leaves
+a warning at login with the rollback command.
+See arch-update(1).
+USAGE
+}
+
+check() {
+    [[ -f "$STATE" ]] || exit 0
+    # shellcheck disable=SC1090
+    source "$STATE"
+    local failed=""
+    failed=$(systemctl --failed --no-legend --plain | awk '{print $1}' | head -1)
+    if [[ -z "$failed" ]] && systemctl is-active --quiet NetworkManager.service; then
+        sudo snapshot-entries unpin "$SNAPSHOT" > /dev/null
+        sudo rm -f "$STATE" "$NOTICE"
+        logger -t arch-update "boot after update checked out, snapshot $SNAPSHOT unpinned"
+    else
+        sudo mkdir -p "$(dirname "$NOTICE")"
+        sudo tee "$NOTICE" > /dev/null <<NOTICE
+arch-update: the boot after the $DATE update did not check out
+(${failed:-network not up}).
+
+Snapshot $SNAPSHOT, from before the update, is pinned and in
+the boot menu. Roll back to it on the next boot with:
+
+  sudo snapshot-entries rollback $SNAPSHOT
+NOTICE
+        logger -t arch-update "boot after update failed check: ${failed:-network}"
+    fi
+}
+
+case "${1:-update}" in
+    -h|--help|help)
+        usage
+        ;;
+    check)
+        check
+        ;;
+    update)
+        number=$(sudo snapper -c root create --print-number \
+            --description "before update $(date '+%Y-%m-%d')")
+        sudo snapshot-entries pin "$number" "before update $(date '+%Y-%m-%d')" > /dev/null
+        echo "Snapshot $number pinned: before update $(date '+%Y-%m-%d')"
+        sudo mkdir -p "$(dirname "$STATE")"
+        printf 'SNAPSHOT=%s\nDATE=%s\n' "$number" "$(date '+%Y-%m-%d')" \
+            | sudo tee "$STATE" > /dev/null
+        sudo pacman -Syu
+        echo "Update done. Reboot when ready; the next boot is checked."
+        ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac
+
+exit 0

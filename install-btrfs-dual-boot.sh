@@ -32,6 +32,8 @@ source ./disk.conf
 # not a later setup step.
 test -f ./snapshot-entries.tar.gz
 test -f ./arch-drift.tar.gz
+test -f ./esp-backup.tar.gz
+test -f ./arch-update.tar.gz
 
 # UEFI
 if [[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" != "64" ]]; then
@@ -333,6 +335,7 @@ SYSTEMD_SERVICES=(
     snapper-cleanup.timer
     snapshot-entries.path
     snapshot-entries.service
+    arch-update-check.service
 )
 
 systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
@@ -377,6 +380,25 @@ install -Dm644 "$MOUNTPOINT/tmp/arch-drift/arch-drift.1" \
 install -Dm644 "$MOUNTPOINT/tmp/arch-drift/manifest" \
     "$MOUNTPOINT/usr/local/share/arch-drift/manifest"
 rm -r "$MOUNTPOINT/tmp/arch-drift"
+
+# esp-backup and arch-update, from their packages beside
+# this script: ESP copy/restore, and pacman -Syu with a
+# pinned snapshot and a checked next boot.
+tar -xzf ./esp-backup.tar.gz -C "$MOUNTPOINT/tmp"
+install -Dm755 "$MOUNTPOINT/tmp/esp-backup/esp-backup" \
+    "$MOUNTPOINT/usr/local/bin/esp-backup"
+install -Dm644 "$MOUNTPOINT/tmp/esp-backup/esp-backup.1" \
+    "$MOUNTPOINT/usr/local/share/man/man1/esp-backup.1"
+rm -r "$MOUNTPOINT/tmp/esp-backup"
+
+tar -xzf ./arch-update.tar.gz -C "$MOUNTPOINT/tmp"
+install -Dm755 "$MOUNTPOINT/tmp/arch-update/arch-update" \
+    "$MOUNTPOINT/usr/local/bin/arch-update"
+install -Dm644 "$MOUNTPOINT/tmp/arch-update/arch-update.1" \
+    "$MOUNTPOINT/usr/local/share/man/man1/arch-update.1"
+install -Dm644 "$MOUNTPOINT/tmp/arch-update/arch-update-check.service" \
+    "$MOUNTPOINT/etc/systemd/system/arch-update-check.service"
+rm -r "$MOUNTPOINT/tmp/arch-update"
 
 # Snapshot 1: the exact state of the system as installed,
 # pinned so cleanup never takes it. The service reconciles

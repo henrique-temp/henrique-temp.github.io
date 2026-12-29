@@ -1,0 +1,16 @@
+.TH ESP-BACKUP 1 "December 2026" "esp-backup" "User Commands"
+.SH NAME
+esp-backup \- copy the ESP, restore the ESP
+.SH SYNOPSIS
+.B esp-backup
+.RI [ directory ]
+.br
+.B esp-backup restore
+.I file
+.SH DESCRIPTION
+.B esp-backup
+copies the EFI System Partition: UKIs, loader.conf, boot entries and signed snapshot addons. Snapshots themselves live in Btrfs and are not part of the backup; restored on the same disk, entries boot their snapshots again, and on a new disk
+.B snapshot-entries sync
+removes the orphan entries.
+.SH SEE ALSO
+.BR snapshot-entries (1)

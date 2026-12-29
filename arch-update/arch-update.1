@@ -1,0 +1,15 @@
+.TH ARCH-UPDATE 1 "December 2026" "arch-update" "User Commands"
+.SH NAME
+arch-update \- pacman -Syu with a safety net
+.SH SYNOPSIS
+.B arch-update
+.br
+.B arch-update check
+.SH DESCRIPTION
+.B arch-update
+pins a named snapshot, runs
+.BR pacman (8)
+-Syu, and has the next boot checked by arch-update-check.service. A good boot releases the pin. A bad one leaves a warning at login with the rollback command. Nothing is undone by itself.
+.SH SEE ALSO
+.BR snapshot-entries (1),
+.BR pacman (8)
