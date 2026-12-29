@@ -1,7 +1,7 @@
 # snapshot-entries
 
 
-Version 0.5.1.
+Version 0.5.2.
 systemd-boot entries for Snapper snapshots. The newest snapshots get an entry in the boot menu, titled with number, date and origin. Sync also rewrites the main and fallback entries. Every snapshot entry boots the same UKI; a signed cmdline addon carries the `rootflags` of its snapshot, so an older root boots straight from the menu.
 
 It was born inside my Arch install scripts, as a heredoc in the Snapper setup. This package is the same program on its own, in case it grows into a utility I maintain.
@@ -33,3 +33,5 @@ A systemd path unit watches `/.snapshots` and syncs whenever a snapshot is creat
 All entries boot the current kernel. A snapshot taken before a kernel update may boot without its matching modules; the entries are meant to undo package and configuration changes.
 
 Pin a snapshot so cleanup never deletes it and it always keeps a boot entry, however old: `snapshot-entries pin N name`. Undo with `snapshot-entries unpin N`.
+
+Snapshot numbers in the boot menu skip: snap-pac creates a pre/post pair for every pacman transaction, and only the pre snapshot gets an entry, because the post snapshot is the system after the transaction, which the main entry already boots. The post snapshot still exists in Snapper for undochange. Hidden snapshots also keep their pin without an entry.

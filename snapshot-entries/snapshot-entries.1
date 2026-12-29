@@ -93,6 +93,8 @@ a kernel update may boot without its matching modules; the
 entries are meant to undo package and configuration changes.
 Kernel boot-once remains a job for the fallback entry and
 the installation medium.
+.SH NOTES
+Snapshot numbers in the boot menu skip: snap-pac creates a pre/post pair for every pacman transaction, and only the pre snapshot gets an entry, because the post snapshot is the system after the transaction, which the main entry already boots. The post snapshot still exists in Snapper for undochange. Hidden snapshots also keep their pin without an entry.
 .SH SEE ALSO
 .BR snapper (8),
 .BR bootctl (1),
