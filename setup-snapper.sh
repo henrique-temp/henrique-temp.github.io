@@ -23,7 +23,7 @@ if [[ "$EUID" == "0" ]]; then
     exit 1
 fi
 
-sudo pacman -S --needed snapper snap-pac jq
+sudo pacman -S --needed snapper snap-pac
 
 # The bootstrap already mounts @.snapshots on /.snapshots, and
 # snapper refuses to create its config over an existing mount,
@@ -116,12 +116,20 @@ USAGE
 # The newest snapshots, newest first:
 # number, date and description, tab separated
 snapshots() {
-    snapper -c "$CONFIG" --jsonout list | jq -r --argjson keep "$KEEP" '
-        .root
-        | map(select(.number > 0))
-        | sort_by(.number) | reverse | .[:$keep][]
-        | "\(.number)\t\(.date)\t\(.description)"
-    '
+    # Read Snapper's own metadata files with grep and sed,
+    # no jq: /.snapshots/N/info.xml carries number, date
+    # and description for every snapshot.
+    local count=0 dir number date description
+    for number in $(ls /.snapshots 2>/dev/null | sort -rn); do
+        dir="/.snapshots/$number"
+        [[ "$number" =~ ^[0-9]+$ ]] || continue
+        [[ -f "$dir/info.xml" ]] || continue
+        date=$(sed -n 's:.*<date>\(.*\)</date>.*:\1:p' "$dir/info.xml")
+        description=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$dir/info.xml")
+        printf '%s\t%s\t%s\n' "$number" "$date" "$description"
+        count=$((count + 1))
+        [[ "$count" -ge "$KEEP" ]] && break
+    done
 }
 
 entry_file() {

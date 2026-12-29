@@ -8,7 +8,7 @@
 #
 #   sudo bash install.sh
 #
-# Needs: snapper, jq, systemd-ukify. Signing uses sbctl
+# Needs: snapper and systemd-ukify. Signing uses sbctl
 # when its key exists; without it addons stay unsigned.
 
 set -euo pipefail

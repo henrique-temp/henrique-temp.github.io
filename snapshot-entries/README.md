@@ -6,7 +6,7 @@ It was born inside my Arch install scripts, as a heredoc in the Snapper setup. T
 
 ## Install
 
-Needs snapper, jq and systemd-ukify. Signing uses sbctl when its key exists; without it, addons stay unsigned.
+Needs snapper and systemd-ukify. Signing uses sbctl when its key exists; without it, addons stay unsigned.
 
 ```bash
 tar -xzf snapshot-entries.tar.gz
