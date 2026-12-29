@@ -32,7 +32,7 @@ source ./disk.conf
 # not a later setup step.
 test -f ./snapshot-entries-0.4.1.tar.gz
 test -f ./esp-backup-0.2.0.tar.gz
-test -f ./arch-update-0.3.1.tar.gz
+test -f ./arch-update-0.3.2.tar.gz
 test -f ./arch-doctor-0.2.0.tar.gz
 test -f ./snapshot-space-0.1.0.tar.gz
 
@@ -343,9 +343,6 @@ SYSTEMD_SERVICES=(
     systemd-boot-update.service
     snapper-timeline.timer
     snapper-cleanup.timer
-    snapshot-entries.path
-    snapshot-entries.service
-    arch-update-check.service
 )
 
 systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
@@ -389,7 +386,7 @@ install -Dm644 "$MOUNTPOINT/tmp/esp-backup/esp-backup.1" \
     "$MOUNTPOINT/usr/local/share/man/man1/esp-backup.1"
 rm -r "$MOUNTPOINT/tmp/esp-backup"
 
-tar -xzf ./arch-update-0.3.1.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./arch-update-0.3.2.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/arch-update/arch-update" \
     "$MOUNTPOINT/usr/local/bin/arch-update"
 install -Dm644 "$MOUNTPOINT/tmp/arch-update/arch-update.1" \
@@ -415,6 +412,12 @@ install -Dm755 "$MOUNTPOINT/tmp/snapshot-space/snapshot-space" \
 install -Dm644 "$MOUNTPOINT/tmp/snapshot-space/snapshot-space.1" \
     "$MOUNTPOINT/usr/local/share/man/man1/snapshot-space.1"
 rm -r "$MOUNTPOINT/tmp/snapshot-space"
+
+# The utilities' units exist now; enable them.
+systemctl --root="$MOUNTPOINT" enable \
+    snapshot-entries.path \
+    snapshot-entries.service \
+    arch-update-check.service
 
 # Snapshot 1: the exact state of the system as installed,
 # pinned so cleanup never takes it. The service reconciles

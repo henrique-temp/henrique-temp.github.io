@@ -102,11 +102,18 @@ case "${1:-update}" in
         read -r -p "Continue with the update? [y/N] " answer
         [[ "$answer" == [yY]* ]] || exit 0
         if [[ -f "$STATE" ]]; then
-            echo "Previous update not checked yet; keeping its"
-            echo "snapshot as the return point and updating anyway."
-            sudo pacman -Syu
-            echo "Update done. Reboot when ready; the next boot is checked."
-            exit 0
+            # shellcheck disable=SC1090
+            source "$STATE"
+            if sudo grep -q '<key>pinned</key>' "/.snapshots/$SNAPSHOT/info.xml" 2>/dev/null; then
+                echo "Previous update not checked yet; keeping its"
+                echo "snapshot as the return point and updating anyway."
+                sudo pacman -Syu
+                echo "Update done. Reboot when ready; the next boot is checked."
+                exit 0
+            fi
+            # The return point is gone; drop the stale record
+            # and fall through to a fresh protected update.
+            sudo rm -f "$STATE" "$NOTICE"
         fi
         # Space for the saved UKI is checked before creating
         # anything, so a full ESP leaves no orphan pin.
