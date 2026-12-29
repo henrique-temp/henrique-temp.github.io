@@ -347,10 +347,39 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
 </ol>
 
-<div style="margin-top:4rem;padding:1.2rem 1.4rem;border:1px dashed var(--accent);border-radius:12px">
-    <p style="margin:0 0 .4rem"><strong><code>snapshot-entries</code></strong> — the snapshot boot-entry program from the Snapper setup, also on its own.</p>
-    <p style="margin:0 0 .8rem">systemd-boot entries for the newest Snapper snapshots, each booting the same UKI with a signed cmdline addon. Born as a heredoc in these scripts; packaged separately in case it grows into a utility of its own.</p>
-    <p style="margin:0"><a href="snapshot-entries.tar.gz">Download snapshot-entries.tar.gz</a> · <code>tar -xzf snapshot-entries.tar.gz &amp;&amp; cd snapshot-entries &amp;&amp; sudo bash install.sh</code></p>
+<h2><span class="step">06</span>Utilities</h2>
+<p>Six small programs the installer puts in place before the first snapshot, so snapshot 1 already contains them. Each also stands alone: download the package, unpack it, run <code>sudo bash install.sh</code>. Every one has a manpage.</p>
+<div class="grid">
+    <div class="card">
+        <h3><code>snapshot-entries</code></h3>
+        <p>systemd-boot entries for the newest Snapper snapshots, each booting the same UKI with a signed cmdline addon. Pin a snapshot with a name and it keeps its entry; rollback boots one snapshot once.</p>
+        <p><a href="snapshot-entries.tar.gz">Download snapshot-entries.tar.gz</a></p>
+    </div>
+    <div class="card">
+        <h3><code>arch-drift</code></h3>
+        <p>what changed outside the scripts: explicit packages, enabled services and /etc against snapshot 1, grouped by script, so a script that was never run shows up as itself.</p>
+        <p><a href="arch-drift.tar.gz">Download arch-drift.tar.gz</a></p>
+    </div>
+    <div class="card">
+        <h3><code>esp-backup</code></h3>
+        <p>copy the ESP, restore the ESP: UKIs, loader.conf, boot entries and signed addons. The half of the boot that lives outside Btrfs.</p>
+        <p><a href="esp-backup.tar.gz">Download esp-backup.tar.gz</a></p>
+    </div>
+    <div class="card">
+        <h3><code>arch-update</code></h3>
+        <p>pacman -Syu with a safety net: Arch news first, a pinned snapshot before, and the next boot checked. A good boot releases the pin; a bad one leaves the rollback command at login.</p>
+        <p><a href="arch-update.tar.gz">Download arch-update.tar.gz</a></p>
+    </div>
+    <div class="card">
+        <h3><code>arch-doctor</code></h3>
+        <p>one screen of system health: Secure Boot, signed boot files, entries, ESP space, snapshots, failed units, network and drift, each with a verdict.</p>
+        <p><a href="arch-doctor.tar.gz">Download arch-doctor.tar.gz</a></p>
+    </div>
+    <div class="card">
+        <h3><code>snapshot-space</code></h3>
+        <p>what the snapshots hold: root and ESP usage, every snapshot with its pinned state, and exclusive space when Btrfs quotas are on.</p>
+        <p><a href="snapshot-space.tar.gz">Download snapshot-space.tar.gz</a></p>
+    </div>
 </div>
 
 <footer>arch-scripts — a personal installation, written down. Temporary page.</footer>
