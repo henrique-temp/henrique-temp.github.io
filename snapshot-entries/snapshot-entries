@@ -335,11 +335,11 @@ pin() {
     original=$(sed -n 's:.*<cleanup>\(.*\)</cleanup>.*:\1:p' \
         "/.snapshots/$number/info.xml")
     if [[ -n "$name" ]]; then
-        snapper -c "$CONFIG" modify --description "$name" \
+        snapper --no-dbus -c "$CONFIG" modify --description "$name" \
             --cleanup-algorithm "" \
             --userdata "pinned=yes,cleanup=$original,entry=$entry" "$number"
     else
-        snapper -c "$CONFIG" modify \
+        snapper --no-dbus -c "$CONFIG" modify \
             --cleanup-algorithm "" \
             --userdata "pinned=yes,cleanup=$original,entry=$entry" "$number"
     fi
@@ -363,7 +363,7 @@ unpin() {
     local original
     original=$(tr '\n' ' ' < "/.snapshots/$number/info.xml" \
         | sed -n 's:.*<key>cleanup</key> *<value>\([^<]*\)</value>.*:\1:p')
-    snapper -c "$CONFIG" modify \
+    snapper --no-dbus -c "$CONFIG" modify \
         --cleanup-algorithm "$original" --userdata "pinned=no" "$number"
     rm -f "$ESP/EFI/arch/before-update-$number.efi"
     sync_entries
@@ -373,7 +373,7 @@ hide() {
     require_root
     local number=${1:-}
     [[ -n "$number" ]] || { echo "usage: snapshot-entries hide N" >&2; exit 1; }
-    snapper -c "$CONFIG" modify --userdata "entry=no" "$number"
+    snapper --no-dbus -c "$CONFIG" modify --userdata "entry=no" "$number"
     sync_entries
 }
 
@@ -381,7 +381,7 @@ show() {
     require_root
     local number=${1:-}
     [[ -n "$number" ]] || { echo "usage: snapshot-entries show N" >&2; exit 1; }
-    snapper -c "$CONFIG" modify --userdata "entry=yes" "$number"
+    snapper --no-dbus -c "$CONFIG" modify --userdata "entry=yes" "$number"
     sync_entries
 }
 
