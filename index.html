@@ -165,6 +165,8 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 @media (max-width: 560px) { .pick { grid-template-columns: 1fr; } }
 .card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; color: var(--text); }
 .card:hover { text-decoration: none; border-color: var(--accent); }
+.card.debian:hover { border-color: #d70a53; }
+.card.debian h2 { color: #d70a53; }
 .card h2 { margin: 0 0 .4rem; border: none; padding: 0; font-size: 1.6rem; }
 .card p { color: var(--muted); margin: 0; }
 </style>
@@ -189,7 +191,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <h2>Arch Linux</h2>
 <p>Four installers, UKIs, Secure Boot with my own keys, and the small utilities I wrote for snapshots and updates.</p>
 </a>
-<a class="card" href="debian/">
+<a class="card debian" href="debian/">
 <h2>Debian</h2>
 <p>One installer for Debian 13: mmdebstrap, deb822 sources, the signed shim chain and automatic updates for everything.</p>
 </a>
