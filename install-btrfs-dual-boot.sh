@@ -411,8 +411,8 @@ systemctl --root="$MOUNTPOINT" enable \
     arch-update-check.service
 
 # Snapshot 1: the exact state of the system as installed,
-# pinned so cleanup never takes it. The service reconciles
-# the boot entries on the first boot.
+# pinned so cleanup never takes it, with its boot entry
+# and addon written now so the first menu already shows it.
 mkdir "$MOUNTPOINT/.snapshots/1"
 btrfs subvolume snapshot -r "$MOUNTPOINT" "$MOUNTPOINT/.snapshots/1/snapshot"
 cat > "$MOUNTPOINT/.snapshots/1/info.xml" <<EOF
@@ -427,6 +427,18 @@ cat > "$MOUNTPOINT/.snapshots/1/info.xml" <<EOF
     <value>yes</value>
   </userdata>
 </snapshot>
+EOF
+
+mkdir -p "$MOUNTPOINT/boot/loader/snapshot-addons"
+arch-chroot "$MOUNTPOINT" ukify build \
+    --cmdline="rootflags=subvol=@.snapshots/1/snapshot" \
+    --output=/boot/loader/snapshot-addons/snapshot-1.addon.efi
+cat > "$MOUNTPOINT/boot/loader/entries/arch-snapshot-1.conf" <<EOF
+title    Arch Linux
+version  Snapshot 1, $(date '+%Y-%m-%d %H:%M'), pinned: Fresh install
+sort-key arch-snapshot-999998
+uki      /EFI/arch/default.efi
+extra    /loader/snapshot-addons/snapshot-1.addon.efi
 EOF
 
 # Unmount $MOUNTPOINT
