@@ -23,6 +23,7 @@ arch-update - pacman -Syu with a safety net
 Usage:
   arch-update          pin a snapshot, then update
   arch-update check    check this boot against the update
+  arch-update accept   accept this boot, release the pin
   arch-update --help   this help
 
 The next boot after an update is checked automatically.
@@ -61,6 +62,10 @@ Snapshot $SNAPSHOT, from before the update, is pinned and in
 the boot menu. Roll back to it on the next boot with:
 
   sudo snapshot-entries boot-once $SNAPSHOT
+
+Or accept this boot as good and release the pin:
+
+  arch-update accept
 NOTICE
         logger -t arch-update "boot after update failed check: ${failed:-network}"
     fi
@@ -103,20 +108,22 @@ case "${1:-update}" in
             echo "Update done. Reboot when ready; the next boot is checked."
             exit 0
         fi
-        number=$(sudo snapper -c root create --print-number \
-            --description "before update $(date '+%Y-%m-%d')")
-        sudo snapshot-entries pin "$number" "before update $(date '+%Y-%m-%d')" > /dev/null
-        # Keep the UKI this snapshot's modules belong to, and
-        # point its entry at the copy: after a kernel update
-        # the current UKI would not match the snapshot.
+        # Space for the saved UKI is checked before creating
+        # anything, so a full ESP leaves no orphan pin.
         esp=$(bootctl --print-esp-path 2>/dev/null || echo /boot)
-        uki_size=$(stat -c %s "$esp/EFI/arch/default.efi")
+        uki_size=$(sudo stat -c %s "$esp/EFI/arch/default.efi")
         esp_free=$(df --output=avail -B1 "$esp" | tail -1)
         if [[ "$esp_free" -lt "$uki_size" ]]; then
             echo "Not enough space on the ESP to save the UKI." >&2
             echo "Free space or remove old snapshots first." >&2
             exit 1
         fi
+        number=$(sudo snapper -c root create --print-number \
+            --description "before update $(date '+%Y-%m-%d')")
+        sudo snapshot-entries pin "$number" "before update $(date '+%Y-%m-%d')" > /dev/null
+        # Keep the UKI this snapshot's modules belong to, and
+        # point its entry at the copy: after a kernel update
+        # the current UKI would not match the snapshot.
         sudo cp "$esp/EFI/arch/default.efi" "$esp/EFI/arch/before-update-$number.efi.tmp"
         sudo mv "$esp/EFI/arch/before-update-$number.efi.tmp" \
             "$esp/EFI/arch/before-update-$number.efi"

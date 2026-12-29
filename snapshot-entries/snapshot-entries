@@ -226,7 +226,8 @@ prune_orphans() {
         number=${entry##*snapshot-}
         number=${number%.conf}
         if ! cut -f1 <<< "$list" | grep -qx "$number"; then
-            rm -f "$entry" "$(addon_file "$number")"
+            rm -f "$entry" "$(addon_file "$number")" \
+                "$ESP/EFI/arch/before-update-$number.efi"
             removed=$((removed + 1))
         fi
     done
@@ -243,6 +244,10 @@ prune() {
 }
 
 list_entries() {
+    if [[ -d /.snapshots && ! -r /.snapshots ]]; then
+        echo "snapshots not checked (needs root): sudo snapshot-entries list" >&2
+        exit 0
+    fi
     local number date description state
     while IFS=$'\t' read -r number date description pinned; do
         [[ -n "$number" ]] || continue
@@ -334,8 +339,10 @@ unpin() {
     fi
     if ! tr '\n' ' ' < "/.snapshots/$number/info.xml" \
         | grep -q '<key>pinned</key> *<value>yes</value>'; then
+        # Not pinned is not an error for callers cleaning up
+        # after a manual unpin: change nothing, succeed.
         echo "snapshot $number is not pinned" >&2
-        exit 1
+        exit 0
     fi
     local original
     original=$(tr '\n' ' ' < "/.snapshots/$number/info.xml" \
