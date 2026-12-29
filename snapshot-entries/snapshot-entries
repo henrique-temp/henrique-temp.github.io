@@ -77,7 +77,7 @@ snapshots() {
         description=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$dir/info.xml")
         pinned=""
         if tr '\n' ' ' < "$dir/info.xml" | grep -q '<key>pinned</key> *<value>yes</value>'; then
-            pinned="$description"
+            pinned="${description:-yes}"
         fi
         # Pinned snapshots always get an entry, however old;
         # the rest fill the newest KEEP places.
@@ -198,7 +198,7 @@ ENTRY
         # its modules (arch-update does this); never let a
         # sync overwrite that pointer.
         entry_uki=$UKI
-        if [[ -f "$entry" ]] && grep -q 'before-update' "$entry"; then
+        if [[ -n "$pinned" && -f "$entry" ]] && grep -q 'before-update' "$entry"; then
             entry_uki=$(awk '$1 == "uki" {print $2}' "$entry")
         fi
         cat > "$entry.tmp" <<ENTRY
@@ -303,6 +303,13 @@ pin() {
     # No cleanup algorithm means Snapper never deletes it.
     # The original algorithm is saved in userdata so unpin
     # can hand back exactly what was there.
+    # Pinning twice must not overwrite the saved algorithm
+    # with the empty one the first pin set.
+    if tr '\n' ' ' < "/.snapshots/$number/info.xml" \
+        | grep -q '<key>pinned</key> *<value>yes</value>'; then
+        echo "snapshot $number is already pinned" >&2
+        exit 1
+    fi
     local original
     original=$(sed -n 's:.*<cleanup>\(.*\)</cleanup>.*:\1:p' \
         "/.snapshots/$number/info.xml")
@@ -325,11 +332,17 @@ unpin() {
         echo "usage: snapshot-entries unpin N" >&2
         exit 1
     fi
+    if ! tr '\n' ' ' < "/.snapshots/$number/info.xml" \
+        | grep -q '<key>pinned</key> *<value>yes</value>'; then
+        echo "snapshot $number is not pinned" >&2
+        exit 1
+    fi
     local original
     original=$(tr '\n' ' ' < "/.snapshots/$number/info.xml" \
         | sed -n 's:.*<key>cleanup</key> *<value>\([^<]*\)</value>.*:\1:p')
     snapper -c "$CONFIG" modify \
         --cleanup-algorithm "$original" --userdata "pinned=no" "$number"
+    rm -f "$ESP/EFI/arch/before-update-$number.efi"
     sync_entries
 }
 

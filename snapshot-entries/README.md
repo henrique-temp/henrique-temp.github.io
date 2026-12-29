@@ -21,7 +21,7 @@ snapshot-entries            # sync, the default
 snapshot-entries list
 snapshot-entries status
 snapshot-entries prune
-snapshot-entries rollback N # boot snapshot N once
+snapshot-entries boot-once N # boot snapshot N once
 snapshot-entries --help
 man snapshot-entries
 ```

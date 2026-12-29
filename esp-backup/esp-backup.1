@@ -9,8 +9,6 @@ esp-backup \- copy the ESP, restore the ESP
 .I file
 .SH DESCRIPTION
 .B esp-backup
-copies the EFI System Partition: UKIs, loader.conf, boot entries and signed snapshot addons. Snapshots themselves live in Btrfs and are not part of the backup; restored on the same disk, entries boot their snapshots again, and on a new disk
-.B snapshot-entries sync
-removes the orphan entries.
+copies the EFI System Partition: UKIs, loader.conf, boot entries and signed snapshot addons. Snapshots themselves live in Btrfs and are not part of the backup; restored on the same disk, entries boot their snapshots again. On a new disk the UUIDs change and the restored UKI will not find the root; regenerate it instead of restoring.
 .SH SEE ALSO
 .BR snapshot-entries (1)

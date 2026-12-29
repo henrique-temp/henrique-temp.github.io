@@ -44,10 +44,10 @@ check() {
     if [[ "$(cat /proc/sys/kernel/random/boot_id)" == "${BOOT_ID:-}" ]]; then
         exit 0
     fi
-    if ! findmnt -no OPTIONS / | grep -q 'subvol=/@[, ]'; then
+    if ! findmnt -no OPTIONS / | grep -Eq 'subvol=/@(,|$)'; then
         failed="not booted into @"
     fi
-    if [[ -z "$failed" ]] && systemctl is-active --quiet NetworkManager.service; then
+    if [[ -z "$failed" ]] && { systemctl is-active --quiet NetworkManager.service || systemctl is-active --quiet systemd-networkd.service; }; then
         sudo snapshot-entries unpin "$SNAPSHOT" > /dev/null
         sudo rm -f "$STATE" "$NOTICE"
         logger -t arch-update "boot after update checked out, snapshot $SNAPSHOT unpinned"
@@ -73,6 +73,19 @@ case "${1:-update}" in
     check)
         check
         ;;
+    accept)
+        # Accept the current boot as good by hand: release
+        # the pin and clear the pending record.
+        if [[ -f "$STATE" ]]; then
+            # shellcheck disable=SC1090
+            source "$STATE"
+            sudo snapshot-entries unpin "$SNAPSHOT" > /dev/null
+            sudo rm -f "$STATE" "$NOTICE"
+            echo "Accepted. Snapshot $SNAPSHOT unpinned."
+        else
+            echo "No update pending."
+        fi
+        ;;
     update)
         # Arch news first: the manual interventions that
         # break updates of whoever does not read them.
@@ -97,8 +110,17 @@ case "${1:-update}" in
         # point its entry at the copy: after a kernel update
         # the current UKI would not match the snapshot.
         esp=$(bootctl --print-esp-path 2>/dev/null || echo /boot)
-        sudo cp "$esp/EFI/arch/default.efi" "$esp/EFI/arch/before-update.efi"
-        sudo sed -i 's|^uki .*|uki /EFI/arch/before-update.efi|' \
+        uki_size=$(stat -c %s "$esp/EFI/arch/default.efi")
+        esp_free=$(df --output=avail -B1 "$esp" | tail -1)
+        if [[ "$esp_free" -lt "$uki_size" ]]; then
+            echo "Not enough space on the ESP to save the UKI." >&2
+            echo "Free space or remove old snapshots first." >&2
+            exit 1
+        fi
+        sudo cp "$esp/EFI/arch/default.efi" "$esp/EFI/arch/before-update-$number.efi.tmp"
+        sudo mv "$esp/EFI/arch/before-update-$number.efi.tmp" \
+            "$esp/EFI/arch/before-update-$number.efi"
+        sudo sed -i "s|^uki .*|uki /EFI/arch/before-update-$number.efi|" \
             "$esp/loader/entries/arch-snapshot-$number.conf"
         echo "Snapshot $number pinned: before update $(date '+%Y-%m-%d')"
         sudo mkdir -p "$(dirname "$STATE")"

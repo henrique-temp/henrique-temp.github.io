@@ -62,7 +62,9 @@ fi
 if [[ -d /.snapshots ]]; then
     echo "Snapshots"
     count=$(ls -d /.snapshots/[0-9]* 2>/dev/null | wc -l)
-    if [[ "$count" -gt 0 ]]; then
+    if [[ ! -r /.snapshots ]]; then
+        echo "  ?     snapshots not checked (needs root)"
+    elif [[ "$count" -gt 0 ]]; then
         ok "$count snapshot(s)"
     else
         warn "no snapshots"

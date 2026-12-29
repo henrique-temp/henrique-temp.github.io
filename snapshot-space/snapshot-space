@@ -30,6 +30,10 @@ fi
 echo "Root: $(df -h --output=used,size,pcent / | tail -1 | awk '{print $1" of "$2" ("$3")"}')"
 echo "ESP:  $(df -h --output=used,size,pcent /boot | tail -1 | awk '{print $1" of "$2" ("$3")"}')"
 echo
+if [[ -d /.snapshots && ! -r /.snapshots ]]; then
+    echo "Snapshots not checked (needs root): sudo snapshot-space"
+    exit 0
+fi
 if [[ ! -d /.snapshots ]]; then
     echo "No /.snapshots here; snapper is optional for this report."
     exit 0

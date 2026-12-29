@@ -5,7 +5,7 @@ snapshot-entries \- systemd-boot entries for Snapper snapshots
 .B snapshot-entries
 .RB [ sync | list | status | prune | pin | unpin ]
 .br
-.B snapshot-entries rollback
+.B snapshot-entries boot-once
 .I N
 .br
 .B snapshot-entries --help
@@ -47,13 +47,13 @@ unit and the entry count.
 Remove only entries and addons whose snapshot is gone.
 Needs root.
 .TP
-.BI rollback " N"
+.BI boot-once " N"
 Boot snapshot
 .I N
 once, on the next boot only, through
 .BR "bootctl set-oneshot" .
 If that boot fails, the following one returns to normal.
-The definitive rollback stays with Snapper. Needs root.
+The definitive boot-once stays with Snapper. Needs root.
 .TP
 .B --help
 Print usage and exit.
@@ -91,7 +91,7 @@ Configuration.
 All entries boot the current kernel. A snapshot taken before
 a kernel update may boot without its matching modules; the
 entries are meant to undo package and configuration changes.
-Kernel rollback remains a job for the fallback entry and
+Kernel boot-once remains a job for the fallback entry and
 the installation medium.
 .SH SEE ALSO
 .BR snapper (8),

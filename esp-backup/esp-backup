@@ -47,6 +47,10 @@ case "${1:-backup}" in
         # never delete anything: restore only overwrites what
         # the backup manages, Microsoft included only on ask.
         tar -tzf "$file" > /dev/null
+        if ! mountpoint -q "$ESP"; then
+            echo "esp-backup: $ESP is not a mount point; refusing" >&2
+            exit 1
+        fi
         # Windows boot files are skipped unless asked: a
         # restore must not roll back another system.
         if [[ "${3:-}" == "--with-windows" ]]; then
