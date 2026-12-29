@@ -47,7 +47,9 @@ if command -v sbctl > /dev/null; then
 fi
 esp=$(bootctl --print-esp-path 2>/dev/null || echo /boot)
 entries=$(ls "$esp/loader/entries"/*.conf 2>/dev/null | wc -l)
-if [[ "$entries" -gt 0 ]]; then
+if [[ ! -r "$esp/loader/entries" ]]; then
+    echo "  ?     boot entries not checked (needs root)"
+elif [[ "$entries" -gt 0 ]]; then
     ok "$entries boot entr(ies) in $esp"
 else
     warn "no Type #1 boot entries in $esp"

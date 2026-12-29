@@ -33,7 +33,7 @@ source ./disk.conf
 test -f ./snapshot-entries-0.4.1.tar.gz
 test -f ./esp-backup-0.2.0.tar.gz
 test -f ./arch-update-0.3.2.tar.gz
-test -f ./arch-doctor-0.2.0.tar.gz
+test -f ./arch-doctor-0.2.1.tar.gz
 test -f ./snapshot-space-0.1.0.tar.gz
 
 # UEFI
@@ -397,7 +397,7 @@ rm -r "$MOUNTPOINT/tmp/arch-update"
 
 # arch-doctor, from its package beside this script: one
 # screen of system health.
-tar -xzf ./arch-doctor-0.2.0.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./arch-doctor-0.2.1.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor" \
     "$MOUNTPOINT/usr/local/bin/arch-doctor"
 install -Dm644 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor.1" \
