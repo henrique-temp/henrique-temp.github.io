@@ -324,8 +324,6 @@ SYSTEMD_SERVICES=(
     snapper-cleanup.timer
 )
 
-systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
-
 # Snapper configuration. The @.snapshots subvolume is already
 # mounted on /.snapshots, and snapper refuses to create its
 # config over an existing mount, so unmount it, let snapper
@@ -392,8 +390,10 @@ install -Dm644 "$MOUNTPOINT/tmp/snapshot-space/snapshot-space.1" \
     "$MOUNTPOINT/usr/local/share/man/man1/snapshot-space.1"
 rm -r "$MOUNTPOINT/tmp/snapshot-space"
 
-# The utilities' units exist now; enable them.
+# Every service enabled in one place, now that the
+# utilities' units exist too.
 systemctl --root="$MOUNTPOINT" enable \
+    "${SYSTEMD_SERVICES[@]}" \
     snapshot-entries.path \
     snapshot-entries.service \
     arch-update-check.service
