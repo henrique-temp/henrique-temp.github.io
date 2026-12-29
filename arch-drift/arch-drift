@@ -36,8 +36,20 @@ USAGE
     exit 0
 fi
 
-section() {
-    sed -n "/^\[$1\]/,/^\[/p" "$MANIFEST" | grep -v '^\[' | grep -v '^#' | grep -v '^$' | sort -u
+declared() {
+    awk -v kind="$1" '$1 == kind {print $2}' "$MANIFEST" | sort -u
+}
+
+scripts() {
+    sed -n 's/^\[script:\(.*\)\]/\1/p' "$MANIFEST"
+}
+
+script_declared() {
+    awk -v script="[script:$1]" -v kind="$2" '
+        $0 == script {inside = 1; next}
+        /^\[/ {inside = 0}
+        inside && $1 == kind {print $2}
+    ' "$MANIFEST" | sort -u
 }
 
 ignored() {
@@ -55,16 +67,35 @@ report() {
     fi
 }
 
-declared_packages=$(section packages)
+declared_packages=$(declared package)
 installed_packages=$(pacman -Qqe | sort -u)
 
 report "Packages installed by hand, in no script:" \
     "$(comm -13 <(echo "$declared_packages") <(echo "$installed_packages") | ignored)"
 
-report "Packages in the scripts, not installed:" \
-    "$(comm -23 <(echo "$declared_packages") <(echo "$installed_packages") | ignored)"
+echo
+echo "Scripts not run, or only partly:"
+not_run=""
+for script in $(scripts); do
+    want=$(script_declared "$script" package)
+    [[ -n "$want" ]] || continue
+    missing=$(comm -23 <(echo "$want") <(echo "$installed_packages") | ignored)
+    [[ -n "$missing" ]] || continue
+    total=$(echo "$want" | wc -l)
+    gone=$(echo "$missing" | wc -l)
+    if [[ "$gone" -eq "$total" ]]; then
+        not_run+="  $script: not run ($total package(s) missing)"$'\n'
+    else
+        not_run+="  $script: $gone of $total package(s) missing: $(echo "$missing" | tr '\n' ' ')"$'\n'
+    fi
+done
+if [[ -n "$not_run" ]]; then
+    printf '%s' "$not_run"
+else
+    echo "  none"
+fi
 
-declared_services=$(section services)
+declared_services=$(declared service)
 enabled_services=$(systemctl list-unit-files --state=enabled --no-legend \
     | awk '{print $1}' | sort -u)
 

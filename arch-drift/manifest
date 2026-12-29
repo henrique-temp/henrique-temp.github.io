@@ -1,158 +1,167 @@
-# Declared by the arch-scripts set. Generated from the scripts;
-# arch-drift compares the live system against this.
-[packages]
-7zip
-accountsservice
-alsa-utils
-amd-ucode
-arch-audit
-ark
-awesome-terminal-fonts
-base
-bash-completion
-bind
-bluetui
-bluez
-bluez-utils
-breeze
-breeze-icons
-btop
-btrfs-progs
-cantarell-fonts
-cryptsetup
-curl
-ddcutil
-devtools
-dolphin
-dosfstools
-efitools
-exfatprogs
-fastfetch
-fd
-ffmpeg
-ffmpegthumbnailer
-firefox
-flatpak
-fwupd
-fzf
-git
-gnome-keyring
-gnupg
-greetd
-gsfonts
-gst-libav
-gst-plugins-bad
-gst-plugins-good
-gst-plugins-ugly
-gvfs
-gvfs-afc
-gvfs-dnssd
-gvfs-mtp
-gvfs-smb
-gwenview
-heroic-games-launcher-bin
-hicolor-icon-theme
-inter-font
-jq
-kate
-kitty
-less
-lib32-mesa
-lib32-pipewire
-lib32-vulkan-icd-loader
-libnotify
-libva-utils
-linux
-linux-firmware
-lm_sensors
-lsof
-luciole
-man-db
-man-pages
-mesa
-mesa-utils
-nano
-networkmanager
-noctalia
-noctalia-greeter
-noto-fonts
-noto-fonts-cjk
-noto-fonts-emoji
-ntfs-3g
-okular
-openssh
-otf-font-awesome
-pacman-contrib
-pciutils
-pipewire
-pipewire-alsa
-pipewire-audio
-pipewire-jack
-pipewire-pulse
-plocate
-plymouth
-polkit
-poppler
-power-profiles-daemon
-protonup-qt
-qt6ct-kde
-realtime-privileges
-rebuild-detector
-ripgrep
-rsync
-sbctl
-smartmontools
-snap-pac
-snapper
-sudo
-systemd-ukify
-tpm2-tss
-traceroute
-tree
-ttf-arphic-ukai
-ttf-arphic-uming
-ttf-bitstream-vera
-ttf-dejavu
-ttf-droid
-ttf-lato
-ttf-liberation
-ttf-ms-fonts
-ttf-nerd-fonts-symbols
-ttf-opensans
-ttf-ubuntu-font-family
-udisks2
-ufw
-umbriel
-upower
-usbutils
-vim
-visual-studio-code-bin
-vulkan-icd-loader
-vulkan-tools
-wget
-wiremix
-wireplumber
-wtype
-xdg-desktop-portal
-xdg-desktop-portal-gtk
-xdg-desktop-portal-umbriel
-xdg-terminal-exec
-xdg-user-dirs
-xdg-utils
-xorg-xwayland
+# Declared by the arch-scripts set, per script. Generated
+# from the scripts; arch-drift compares against this.
 
-[services]
-NetworkManager.service
-bluetooth.service
-btrfs-scrub@-.timer
-greetd.service
-paccache.timer
-power-profiles-daemon.service
-snapper-cleanup.timer
-snapper-timeline.timer
-snapshot-entries.path
-snapshot-entries.service
-systemd-boot-update.service
-systemd-oomd.service
-systemd-resolved.service
-systemd-timesyncd.service
+[script:install-btrfs.sh]
+package amd-ucode
+package base
+package btrfs-progs
+package dosfstools
+package linux
+package linux-firmware
+package nano
+package networkmanager
+package snap-pac
+package snapper
+package sudo
+package systemd-ukify
+package vim
+service NetworkManager.service
+service btrfs-scrub@-.timer
+service snapper-cleanup.timer
+service snapper-timeline.timer
+service snapshot-entries.path
+service snapshot-entries.service
+service systemd-boot-update.service
+service systemd-oomd.service
+service systemd-resolved.service
+service systemd-timesyncd.service
+
+[script:secure-boot-enroll.sh]
+package efitools
+package gnupg
+package sbctl
+package systemd-ukify
+package tpm2-tss
+
+[script:setup-base.sh]
+package 7zip
+package alsa-utils
+package arch-audit
+package awesome-terminal-fonts
+package bash-completion
+package bind
+package bluetui
+package bluez
+package bluez-utils
+package btop
+package cantarell-fonts
+package curl
+package ddcutil
+package devtools
+package exfatprogs
+package fastfetch
+package fd
+package ffmpeg
+package flatpak
+package fwupd
+package fzf
+package git
+package gnome-keyring
+package gsfonts
+package gst-libav
+package gst-plugins-bad
+package gst-plugins-good
+package gst-plugins-ugly
+package gvfs
+package hicolor-icon-theme
+package inter-font
+package jq
+package less
+package lib32-mesa
+package lib32-pipewire
+package lib32-vulkan-icd-loader
+package libnotify
+package libva-utils
+package lm_sensors
+package lsof
+package man-db
+package man-pages
+package mesa
+package mesa-utils
+package noto-fonts
+package noto-fonts-cjk
+package noto-fonts-emoji
+package ntfs-3g
+package openssh
+package otf-font-awesome
+package pacman-contrib
+package pciutils
+package pipewire
+package pipewire-alsa
+package pipewire-audio
+package pipewire-jack
+package pipewire-pulse
+package plocate
+package polkit
+package power-profiles-daemon
+package realtime-privileges
+package rebuild-detector
+package ripgrep
+package rsync
+package smartmontools
+package traceroute
+package tree
+package ttf-arphic-ukai
+package ttf-arphic-uming
+package ttf-bitstream-vera
+package ttf-dejavu
+package ttf-droid
+package ttf-lato
+package ttf-liberation
+package ttf-ms-fonts
+package ttf-nerd-fonts-symbols
+package ttf-opensans
+package ttf-ubuntu-font-family
+package udisks2
+package ufw
+package usbutils
+package vulkan-icd-loader
+package vulkan-tools
+package wget
+package wiremix
+package wireplumber
+package xdg-desktop-portal
+package xdg-desktop-portal-gtk
+package xdg-user-dirs
+package xdg-utils
+package xorg-xwayland
+service bluetooth.service
+service paccache.timer
+service power-profiles-daemon.service
+
+[script:setup-dev.sh]
+package visual-studio-code-bin
+
+[script:setup-gaming.sh]
+package heroic-games-launcher-bin
+package protonup-qt
+
+[script:setup-umbriel.sh]
+package accountsservice
+package ark
+package breeze
+package breeze-icons
+package dolphin
+package ffmpegthumbnailer
+package firefox
+package greetd
+package gvfs-afc
+package gvfs-dnssd
+package gvfs-mtp
+package gvfs-smb
+package gwenview
+package kate
+package kitty
+package luciole
+package noctalia
+package noctalia-greeter
+package okular
+package plymouth
+package poppler
+package qt6ct-kde
+package umbriel
+package upower
+package wtype
+package xdg-desktop-portal-umbriel
+package xdg-terminal-exec
+service greetd.service
