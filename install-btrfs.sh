@@ -30,11 +30,11 @@ source ./disk.conf
 # The snapshot-entries package must sit beside this script:
 # Snapper and the boot entries are part of the installation,
 # not a later setup step.
-test -f ./snapshot-entries.tar.gz
-test -f ./esp-backup.tar.gz
-test -f ./arch-update.tar.gz
-test -f ./arch-doctor.tar.gz
-test -f ./snapshot-space.tar.gz
+test -f ./snapshot-entries-0.4.0.tar.gz
+test -f ./esp-backup-0.2.0.tar.gz
+test -f ./arch-update-0.3.0.tar.gz
+test -f ./arch-doctor-0.2.0.tar.gz
+test -f ./snapshot-space-0.1.0.tar.gz
 
 # UEFI
 if [[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" != "64" ]]; then
@@ -345,7 +345,7 @@ chmod 750 "$MOUNTPOINT/.snapshots"
 # snapshot-entries, from the package beside this script.
 # No heredocs: the package is the program, its manpage, its
 # config and its units, unpacked into the installed system.
-tar -xzf ./snapshot-entries.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./snapshot-entries-0.4.0.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries" \
     "$MOUNTPOINT/usr/local/bin/snapshot-entries"
 install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.1" \
@@ -361,14 +361,14 @@ rm -r "$MOUNTPOINT/tmp/snapshot-entries"
 # esp-backup and arch-update, from their packages beside
 # this script: ESP copy/restore, and pacman -Syu with a
 # pinned snapshot and a checked next boot.
-tar -xzf ./esp-backup.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./esp-backup-0.2.0.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/esp-backup/esp-backup" \
     "$MOUNTPOINT/usr/local/bin/esp-backup"
 install -Dm644 "$MOUNTPOINT/tmp/esp-backup/esp-backup.1" \
     "$MOUNTPOINT/usr/local/share/man/man1/esp-backup.1"
 rm -r "$MOUNTPOINT/tmp/esp-backup"
 
-tar -xzf ./arch-update.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./arch-update-0.3.0.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/arch-update/arch-update" \
     "$MOUNTPOINT/usr/local/bin/arch-update"
 install -Dm644 "$MOUNTPOINT/tmp/arch-update/arch-update.1" \
@@ -379,7 +379,7 @@ rm -r "$MOUNTPOINT/tmp/arch-update"
 
 # arch-doctor, from its package beside this script: one
 # screen of system health.
-tar -xzf ./arch-doctor.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./arch-doctor-0.2.0.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor" \
     "$MOUNTPOINT/usr/local/bin/arch-doctor"
 install -Dm644 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor.1" \
@@ -388,7 +388,7 @@ rm -r "$MOUNTPOINT/tmp/arch-doctor"
 
 # snapshot-space, from its package beside this script:
 # what the snapshots hold, pinned state included.
-tar -xzf ./snapshot-space.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./snapshot-space-0.1.0.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/snapshot-space/snapshot-space" \
     "$MOUNTPOINT/usr/local/bin/snapshot-space"
 install -Dm644 "$MOUNTPOINT/tmp/snapshot-space/snapshot-space.1" \
