@@ -37,7 +37,9 @@ if command -v sbctl > /dev/null; then
     else
         warn "Secure Boot not enabled (secure-boot-enroll.sh)"
     fi
-    if sudo sbctl verify > /dev/null 2>&1; then
+    if [[ "$EUID" != "0" ]] && ! sudo -n true 2>/dev/null; then
+        echo "  ?     boot file signatures not checked (needs root)"
+    elif sudo sbctl verify > /dev/null 2>&1; then
         ok "boot files signed"
     else
         bad "unsigned boot files (sudo sbctl sign-all)"

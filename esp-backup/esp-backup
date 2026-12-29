@@ -52,7 +52,7 @@ case "${1:-backup}" in
     *)
         dir=${1:-.}
         mkdir -p "$dir"
-        file="$dir/esp-$(date '+%Y-%m-%d').tar.gz"
+        file="$dir/esp-$(date '+%Y-%m-%d-%H%M%S').tar.gz"
         sudo tar -czf "$file" -C "$ESP" .
         echo "$file"
         ;;

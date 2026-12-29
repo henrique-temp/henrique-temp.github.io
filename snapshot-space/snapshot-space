@@ -53,7 +53,9 @@ if sudo btrfs qgroup show / > /dev/null 2>&1; then
     sudo btrfs qgroup show --human-readable / 2>/dev/null | head -20
 else
     echo "Btrfs quotas are off, so exclusive space per snapshot"
-    echo "is not measurable. Enable with: sudo snapper -c root setup-quota"
+    echo "is not measurable. Quotas cost performance on every"
+    echo "write; enable only if you need the numbers:"
+    echo "  sudo snapper -c root setup-quota"
 fi
 
 exit 0

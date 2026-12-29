@@ -38,6 +38,15 @@ check() {
     source "$STATE"
     local failed=""
     failed=$(systemctl --failed --no-legend --plain | awk '{print $1}' | head -1)
+    # Only a fresh boot of the real root counts: same boot id
+    # means no reboot happened, and a snapshot root means the
+    # update was not what booted.
+    if [[ "$(cat /proc/sys/kernel/random/boot_id)" == "${BOOT_ID:-}" ]]; then
+        exit 0
+    fi
+    if ! findmnt -no OPTIONS / | grep -q 'subvol=/@[, ]'; then
+        failed="not booted into @"
+    fi
     if [[ -z "$failed" ]] && systemctl is-active --quiet NetworkManager.service; then
         sudo snapshot-entries unpin "$SNAPSHOT" > /dev/null
         sudo rm -f "$STATE" "$NOTICE"
@@ -70,7 +79,7 @@ case "${1:-update}" in
         echo "Latest Arch news (archlinux.org/news):"
         curl -fsSL https://archlinux.org/feeds/news/ 2>/dev/null \
             | grep -o '<title>[^<]*</title>' | sed 's/<[^>]*>//g' \
-            | tail -n +2 | head -3 | sed 's/^/  /' || echo "  (could not fetch)"
+            | tail -n +2 | head -10 | sed 's/^/  /' || echo "  (could not fetch)"
         echo
         read -r -p "Continue with the update? [y/N] " answer
         [[ "$answer" == [yY]* ]] || exit 0
@@ -79,7 +88,7 @@ case "${1:-update}" in
         sudo snapshot-entries pin "$number" "before update $(date '+%Y-%m-%d')" > /dev/null
         echo "Snapshot $number pinned: before update $(date '+%Y-%m-%d')"
         sudo mkdir -p "$(dirname "$STATE")"
-        printf 'SNAPSHOT=%s\nDATE=%s\n' "$number" "$(date '+%Y-%m-%d')" \
+        printf 'SNAPSHOT=%s\nDATE=%s\nBOOT_ID=%s\n' "$number" "$(date '+%Y-%m-%d')" "$(cat /proc/sys/kernel/random/boot_id)" \
             | sudo tee "$STATE" > /dev/null
         sudo pacman -Syu
         echo "Update done. Reboot when ready; the next boot is checked."
