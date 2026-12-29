@@ -31,7 +31,6 @@ source ./disk.conf
 # Snapper and the boot entries are part of the installation,
 # not a later setup step.
 test -f ./snapshot-entries.tar.gz
-test -f ./arch-drift.tar.gz
 test -f ./esp-backup.tar.gz
 test -f ./arch-update.tar.gz
 test -f ./arch-doctor.tar.gz
@@ -379,18 +378,6 @@ install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.service" \
 install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.path" \
     "$MOUNTPOINT/etc/systemd/system/snapshot-entries.path"
 rm -r "$MOUNTPOINT/tmp/snapshot-entries"
-
-# arch-drift, from its package beside this script: reports
-# what changed outside the scripts, against this manifest
-# and snapshot 1.
-tar -xzf ./arch-drift.tar.gz -C "$MOUNTPOINT/tmp"
-install -Dm755 "$MOUNTPOINT/tmp/arch-drift/arch-drift" \
-    "$MOUNTPOINT/usr/local/bin/arch-drift"
-install -Dm644 "$MOUNTPOINT/tmp/arch-drift/arch-drift.1" \
-    "$MOUNTPOINT/usr/local/share/man/man1/arch-drift.1"
-install -Dm644 "$MOUNTPOINT/tmp/arch-drift/manifest" \
-    "$MOUNTPOINT/usr/local/share/arch-drift/manifest"
-rm -r "$MOUNTPOINT/tmp/arch-drift"
 
 # esp-backup and arch-update, from their packages beside
 # this script: ESP copy/restore, and pacman -Syu with a
