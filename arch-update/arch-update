@@ -65,6 +65,15 @@ case "${1:-update}" in
         check
         ;;
     update)
+        # Arch news first: the manual interventions that
+        # break updates of whoever does not read them.
+        echo "Latest Arch news (archlinux.org/news):"
+        curl -fsSL https://archlinux.org/feeds/news/ 2>/dev/null \
+            | grep -o '<title>[^<]*</title>' | sed 's/<[^>]*>//g' \
+            | tail -n +2 | head -3 | sed 's/^/  /' || echo "  (could not fetch)"
+        echo
+        read -r -p "Continue with the update? [y/N] " answer
+        [[ "$answer" == [yY]* ]] || exit 0
         number=$(sudo snapper -c root create --print-number \
             --description "before update $(date '+%Y-%m-%d')")
         sudo snapshot-entries pin "$number" "before update $(date '+%Y-%m-%d')" > /dev/null

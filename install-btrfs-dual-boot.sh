@@ -34,6 +34,7 @@ test -f ./snapshot-entries.tar.gz
 test -f ./arch-drift.tar.gz
 test -f ./esp-backup.tar.gz
 test -f ./arch-update.tar.gz
+test -f ./arch-doctor.tar.gz
 
 # UEFI
 if [[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" != "64" ]]; then
@@ -399,6 +400,15 @@ install -Dm644 "$MOUNTPOINT/tmp/arch-update/arch-update.1" \
 install -Dm644 "$MOUNTPOINT/tmp/arch-update/arch-update-check.service" \
     "$MOUNTPOINT/etc/systemd/system/arch-update-check.service"
 rm -r "$MOUNTPOINT/tmp/arch-update"
+
+# arch-doctor, from its package beside this script: one
+# screen of system health.
+tar -xzf ./arch-doctor.tar.gz -C "$MOUNTPOINT/tmp"
+install -Dm755 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor" \
+    "$MOUNTPOINT/usr/local/bin/arch-doctor"
+install -Dm644 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor.1" \
+    "$MOUNTPOINT/usr/local/share/man/man1/arch-doctor.1"
+rm -r "$MOUNTPOINT/tmp/arch-doctor"
 
 # Snapshot 1: the exact state of the system as installed,
 # pinned so cleanup never takes it. The service reconciles

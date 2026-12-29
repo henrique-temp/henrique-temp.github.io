@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+
+# arch-doctor: one screen of system health.
+#
+# Secure Boot, TPM, boot entries, snapshots, failed units,
+# ESP space and drift, each with a short verdict. Reports
+# only; the fix is always yours to run.
+#
+#   arch-doctor           the checkup
+#   arch-doctor --help
+
+set -uo pipefail
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" || "${1:-}" == "help" ]]; then
+    cat <<USAGE
+arch-doctor - one screen of system health
+
+Usage:
+  arch-doctor          the checkup
+  arch-doctor --help   this help
+
+Secure Boot, TPM, boot entries, snapshots, failed units,
+ESP space and drift, each with a short verdict.
+Reports only. See arch-doctor(1).
+USAGE
+    exit 0
+fi
+
+ok()   { echo "  ok    $*"; }
+warn() { echo "  warn  $*"; }
+bad()  { echo "  BAD   $*"; }
+
+echo "Boot"
+if command -v sbctl > /dev/null; then
+    if sbctl status 2>/dev/null | grep -qi 'secure boot.*enabled'; then
+        ok "Secure Boot enabled"
+    else
+        warn "Secure Boot not enabled (secure-boot-enroll.sh)"
+    fi
+    if sudo sbctl verify > /dev/null 2>&1; then
+        ok "boot files signed"
+    else
+        bad "unsigned boot files (sudo sbctl sign-all)"
+    fi
+else
+    warn "sbctl not installed yet (secure-boot-enroll.sh)"
+fi
+for entry in arch.conf arch-fallback.conf; do
+    if [[ -f "/boot/loader/entries/$entry" ]]; then
+        ok "entry $entry"
+    else
+        bad "entry $entry missing (sudo snapshot-entries sync)"
+    fi
+done
+esp_use=$(df --output=pcent /boot | tail -1 | tr -dc '0-9')
+if [[ "$esp_use" -lt 80 ]]; then
+    ok "ESP ${esp_use}% used"
+else
+    warn "ESP ${esp_use}% used"
+fi
+
+echo "Snapshots"
+count=$(ls -d /.snapshots/[0-9]* 2>/dev/null | wc -l)
+if [[ "$count" -gt 0 ]]; then
+    ok "$count snapshot(s), newest entries in the menu"
+else
+    bad "no snapshots"
+fi
+if [[ -d /.snapshots/1 ]]; then
+    ok "snapshot 1, the fresh install, still there"
+else
+    warn "snapshot 1 is gone"
+fi
+if systemctl is-active --quiet snapshot-entries.path; then
+    ok "snapshot-entries.path watching"
+else
+    bad "snapshot-entries.path not active"
+fi
+
+echo "System"
+failed=$(systemctl --failed --no-legend --plain | wc -l)
+if [[ "$failed" -eq 0 ]]; then
+    ok "no failed units"
+else
+    bad "$failed failed unit(s): systemctl --failed"
+fi
+if systemctl is-active --quiet NetworkManager.service; then
+    ok "network up"
+else
+    warn "NetworkManager not active"
+fi
+root_use=$(df --output=pcent / | tail -1 | tr -dc '0-9')
+if [[ "$root_use" -lt 85 ]]; then
+    ok "root ${root_use}% used"
+else
+    warn "root ${root_use}% used"
+fi
+
+echo "Drift"
+if command -v arch-drift > /dev/null; then
+    drift=$(arch-drift 2>/dev/null | grep -c '^  [a-z/]' || true)
+    if [[ "$drift" -eq 0 ]]; then
+        ok "system matches the scripts"
+    else
+        warn "$drift drift item(s): arch-drift"
+    fi
+fi
+
+exit 0
