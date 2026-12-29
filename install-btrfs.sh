@@ -35,6 +35,7 @@ test -f ./arch-drift.tar.gz
 test -f ./esp-backup.tar.gz
 test -f ./arch-update.tar.gz
 test -f ./arch-doctor.tar.gz
+test -f ./snapshot-space.tar.gz
 
 # UEFI
 if [[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" != "64" ]]; then
@@ -397,6 +398,15 @@ install -Dm755 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor" \
 install -Dm644 "$MOUNTPOINT/tmp/arch-doctor/arch-doctor.1" \
     "$MOUNTPOINT/usr/local/share/man/man1/arch-doctor.1"
 rm -r "$MOUNTPOINT/tmp/arch-doctor"
+
+# snapshot-space, from its package beside this script:
+# what the snapshots hold, pinned state included.
+tar -xzf ./snapshot-space.tar.gz -C "$MOUNTPOINT/tmp"
+install -Dm755 "$MOUNTPOINT/tmp/snapshot-space/snapshot-space" \
+    "$MOUNTPOINT/usr/local/bin/snapshot-space"
+install -Dm644 "$MOUNTPOINT/tmp/snapshot-space/snapshot-space.1" \
+    "$MOUNTPOINT/usr/local/share/man/man1/snapshot-space.1"
+rm -r "$MOUNTPOINT/tmp/snapshot-space"
 
 # Snapshot 1: the exact state of the system as installed,
 # pinned so cleanup never takes it. The service reconciles
