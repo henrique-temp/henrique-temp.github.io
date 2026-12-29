@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>arch-scripts — Arch Linux, my way</title>
-<meta name="description" content="The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible.">
+<title>linux-scripts — my way</title>
+<meta name="description" content="The scripts I use to install Linux my way. Pick a distribution: Arch or Debian.">
 <style>
 :root {
     --bg: #0d1117;
@@ -160,237 +160,31 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 .portal-bar nav span { color: #444444; cursor: pointer; }
 .portal-bar nav span:hover { color: #000000; text-decoration: underline; }
 </style>
+<style>
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; }
+@media (max-width: 560px) { .pick { grid-template-columns: 1fr; } }
+.card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; color: var(--text); }
+.card:hover { text-decoration: none; border-color: var(--accent); }
+.card h2 { margin: 0 0 .4rem; border: none; padding: 0; font-size: 1.6rem; }
+.card p { color: var(--muted); margin: 0; }
+</style>
 </head>
 <body>
-<div class="portal-bar">
-    <span class="home">picanco.dev</span>
-    <nav>
-        <span>home</span>
-        <span>nerdmachina</span>
-        <span>contraplano</span>
-        <span>github</span>
-    </nav>
-</div>
 <div class="wrap">
-
 <header>
-    <h1 class="logo"><span class="arch">arch</span>-scripts</h1>
-    <p class="tagline">The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible.</p>
-    <div class="badges">
-        <span class="badge">btrfs</span>
-        <span class="badge">luks</span>
-        <span class="badge">uki</span>
-        <span class="badge">systemd-boot</span>
-        <span class="badge">secure boot + tpm</span>
-    </div>
+<p class="logo">linux<span class="arch">-scripts</span></p>
+<p class="tagline">The scripts I use to install Linux my way: Btrfs with subvolumes, LUKS, systemd-boot and as little interaction as possible. Pick a distribution.</p>
 </header>
-
-<p>This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format. This page is temporary: it exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
-
-<h2><span class="step">01</span>Download everything</h2>
-<p>The whole set, in one package:</p>
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
+<div class="pick">
+<a class="card" href="arch/">
+<h2>Arch Linux</h2>
+<p>Four installers, UKIs, Secure Boot with my own keys, and the small utilities I wrote for snapshots and updates.</p>
+</a>
+<a class="card" href="debian/">
+<h2>Debian</h2>
+<p>One installer for Debian 13: mmdebstrap, deb822 sources, the signed shim chain and automatic updates for everything.</p>
+</a>
 </div>
-<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with system.conf, disk.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with disk.conf and the Secure Boot scripts.</p>
-
-<h2 id="installation"><span class="step">02</span>Installation</h2>
-<p>Boot the Arch LiveCD, connect to the internet and download <code>system.conf</code>, <code>disk.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
-
-<div class="grid">
-    <div class="card">
-        <span class="tag">config</span>
-        <h3><a href="system.conf">system.conf</a></h3>
-        <p>The variables: name, username, passwords, hostname, locale. Edit this file before running anything.</p>
-    </div>
-    <div class="card">
-        <span class="tag">config</span>
-        <h3><a href="disk.conf">disk.conf</a></h3>
-        <p>One line: the disk to erase and install on. The Secure Boot scripts read it later, so it stays useful after the installation.</p>
-    </div>
-    <div class="card">
-        <span class="tag">arch only</span>
-        <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
-        <p>Arch only, no encryption.</p>
-    </div>
-    <div class="card">
-        <span class="tag">dual-boot</span>
-        <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
-        <p>Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
-    </div>
-    <div class="card">
-        <span class="tag">arch only · luks</span>
-        <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
-        <p>Arch only, with LUKS encryption.</p>
-    </div>
-    <div class="card">
-        <span class="tag">dual-boot · luks</span>
-        <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
-        <p>Arch and Windows, with LUKS encryption. Install Arch first and Windows after.</p>
-    </div>
 </div>
-
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/system.conf
-<span class="p">$</span> curl -O https://henrique-temp.github.io/disk.conf
-<span class="p">$</span> curl -O https://henrique-temp.github.io/install-btrfs-luks-dual-boot.sh
-<span class="p">$</span> vim system.conf disk.conf
-<span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
-</div>
-
-<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in disk.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. Your filled-in system.conf holds your passwords and should never be uploaded anywhere; after the installation it can be deleted. disk.conf is the one worth keeping.</div>
-
-<h2 id="after"><span class="step">03</span>After the first boot</h2>
-<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> for f in secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
-</div>
-
-<ol class="steps">
-    <li><a href="secure-boot-enroll.sh"><code>secure-boot-enroll.sh</code></a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch, copy the backup outside the PC when it finishes, then reboot.</li>
-    <li><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</li>
-    <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>
-    <li><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
-    <li><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</li>
-    <li><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall, fonts and the AUR setup, without installing a desktop. This is also where git arrives.</li>
-    <li><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop: Umbriel + Noctalia, the login screen and the Plymouth boot splash. Other desktops get their own script later; run only the one you want.</li>
-    <li><a href="setup-dev.sh"><code>setup-dev.sh</code></a> — optional prototype. Development tools from the AUR, today only Visual Studio Code.</li>
-    <li><a href="setup-gaming.sh"><code>setup-gaming.sh</code></a> — optional prototype. Gaming tools from the AUR: Heroic Games Launcher and ProtonUp-Qt.</li>
-</ol>
-
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> bash secure-boot-enroll.sh
-<span class="c"># copy the backup outside the PC, reboot, then:</span>
-<span class="p">$</span> bash secure-boot-tpm.sh
-<span class="p">$</span> bash secure-boot-recovery-key.sh
-<span class="p">$</span> bash setup-nvidia.sh
-<span class="p">$</span> bash setup-base.sh
-<span class="c"># optional, only if you want the Umbriel desktop:</span>
-<span class="p">$</span> bash setup-umbriel.sh</pre>
-</div>
-
-<h2><span class="step">04</span>What the installation does</h2>
-<table>
-    <tr><th>Part</th><th>How</th></tr>
-    <tr><td>Partitions</td><td>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</td></tr>
-    <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
-    <tr><td>Boot</td><td>UKIs at <code>/EFI/arch/default.efi</code> and <code>/EFI/arch/fallback.efi</code>, with explicit systemd-boot entries for the main system, the fallback and the snapshots. Nothing is auto-discovered. This is a personal, opinionated setup; read the scripts before running them.</td></tr>
-    <tr><td>Snapshots</td><td>Snapper and snap-pac from the first boot, managed by the <code>snapshot-entries</code> program installed from the package beside the installer. Snapshot 1 is the system as installed, pinned; pin any other with <code>snapshot-entries pin N name</code>. Also installed: <code>esp-backup</code>, to copy and restore the ESP, and <code>arch-update</code>, pacman -Syu with a pinned snapshot and a checked next boot.</td></tr>
-    <tr><td>Base system</td><td>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</td></tr>
-    <tr><td>User</td><td>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
-</table>
-
-<h2><span class="step">05</span>Step by step</h2>
-<p>Follow this, in order.</p>
-<ol class="steps">
-    <li>Before installing anything, enter the firmware setup. Enable the TPM and put Secure Boot in Setup Mode. Save and exit.</li>
-    <li>Boot the Arch LiveCD and connect to the internet.</li>
-    <li>Download and extract the scripts:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
-<span class="p">$</span> cd arch-scripts</pre>
-        </div>
-    </li>
-    <li>Edit <code>system.conf</code> with your name, username and passwords, and <code>disk.conf</code> with the right disk. Check the disk twice: it will be erased without asking.</li>
-    <li>Run the installation variant you want, for example:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
-        </div>
-    </li>
-    <li>Reboot into the installed system and log in as your user.</li>
-    <li>Download and extract the scripts again, the same way:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
-<span class="p">$</span> cd arch-scripts</pre>
-        </div>
-    </li>
-    <li>Edit <code>disk.conf</code> so the Secure Boot scripts read the right disk. system.conf is not needed from here on.</li>
-    <li>Snapper and the snapshot boot entries are already installed: snapshot 1 is the freshly installed system, pinned, and the menu reconciles itself on every boot and every snapshot change.</li>
-    <li>Enroll the Secure Boot keys:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash secure-boot-enroll.sh</pre>
-        </div>
-    </li>
-    <li>Copy the encrypted backup of the keys outside the PC, and keep its password outside the PC too.</li>
-    <li>Reboot. Secure Boot may already be enabled; if it is not, enable it in the firmware now. The disk still asks for the LUKS password at this point, and that is expected.</li>
-    <li>Enroll the TPM and create the recovery key:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash secure-boot-tpm.sh
-<span class="p">$</span> bash secure-boot-recovery-key.sh</pre>
-        </div>
-    </li>
-    <li>Save the recovery key outside the PC.</li>
-    <li>Reboot again. This time the TPM should unlock the disk by itself, with no password.</li>
-    <li>Check the result, then install the NVIDIA driver and run setup-base:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash secure-boot-status.sh
-<span class="p">$</span> bash setup-nvidia.sh
-<span class="p">$</span> bash setup-base.sh</pre>
-        </div>
-    </li>
-    <li>Optional: install a desktop. For Umbriel:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash setup-umbriel.sh</pre>
-        </div>
-    </li>
-    <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
-</ol>
-
-<h2><span class="step">06</span>Utilities</h2>
-<p>Five small programs the installer puts in place before the first snapshot, so snapshot 1 already contains them. Each also stands alone: download the package, unpack it, run <code>sudo bash install.sh</code>. Every one has a manpage.</p>
-<div class="grid">
-    <div class="card">
-        <h3><code>snapshot-entries</code></h3>
-        <p>systemd-boot entries for the newest Snapper snapshots, each booting the same UKI with a signed cmdline addon. Pin a snapshot with a name and it keeps its entry; boot-once boots one snapshot once.</p>
-        <p><a href="snapshot-entries-0.5.4.tar.gz">Download snapshot-entries-0.5.4.tar.gz</a></p>
-    </div>
-    <div class="card">
-        <h3><code>esp-backup</code></h3>
-        <p>copy the ESP, restore the ESP: UKIs, loader.conf, boot entries and signed addons. The half of the boot that lives outside Btrfs.</p>
-        <p><a href="esp-backup-0.2.0.tar.gz">Download esp-backup-0.2.0.tar.gz</a></p>
-    </div>
-    <div class="card">
-        <h3><code>arch-update</code></h3>
-        <p>pacman -Syu with a safety net: Arch news first, a pinned snapshot before, and the next boot checked. A good boot releases the pin; a bad one leaves the boot-once command at login.</p>
-        <p><a href="arch-update-0.3.2.tar.gz">Download arch-update-0.3.2.tar.gz</a></p>
-    </div>
-    <div class="card">
-        <h3><code>arch-doctor</code></h3>
-        <p>one screen of system health: Secure Boot, signed boot files, entries, ESP space, snapshots, failed units, network and drift, each with a verdict.</p>
-        <p><a href="arch-doctor-0.2.1.tar.gz">Download arch-doctor-0.2.1.tar.gz</a></p>
-    </div>
-    <div class="card">
-        <h3><code>snapshot-space</code></h3>
-        <p>what the snapshots hold: root and ESP usage, every snapshot with its pinned state, and exclusive space when Btrfs quotas are on.</p>
-        <p><a href="snapshot-space-0.1.0.tar.gz">Download snapshot-space-0.1.0.tar.gz</a></p>
-    </div>
-</div>
-
-<footer>arch-scripts — a personal installation, written down. Temporary page.</footer>
-
-</div>
-<script>
-document.querySelectorAll('.copy').forEach(function (button) {
-    button.addEventListener('click', function () {
-        var pre = button.closest('.term').querySelector('pre');
-        var text = pre.innerText.replace(/^\$ /gm, '');
-        navigator.clipboard.writeText(text).then(function () {
-            button.textContent = 'copied';
-            setTimeout(function () { button.textContent = 'copy'; }, 1500);
-        });
-    });
-});
-</script>
 </body>
 </html>
