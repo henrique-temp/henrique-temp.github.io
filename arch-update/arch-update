@@ -60,7 +60,7 @@ arch-update: the boot after the $DATE update did not check out
 Snapshot $SNAPSHOT, from before the update, is pinned and in
 the boot menu. Roll back to it on the next boot with:
 
-  sudo snapshot-entries rollback $SNAPSHOT
+  sudo snapshot-entries boot-once $SNAPSHOT
 NOTICE
         logger -t arch-update "boot after update failed check: ${failed:-network}"
     fi
@@ -86,6 +86,13 @@ case "${1:-update}" in
         number=$(sudo snapper -c root create --print-number \
             --description "before update $(date '+%Y-%m-%d')")
         sudo snapshot-entries pin "$number" "before update $(date '+%Y-%m-%d')" > /dev/null
+        # Keep the UKI this snapshot's modules belong to, and
+        # point its entry at the copy: after a kernel update
+        # the current UKI would not match the snapshot.
+        esp=$(bootctl --print-esp-path 2>/dev/null || echo /boot)
+        sudo cp "$esp/EFI/arch/default.efi" "$esp/EFI/arch/before-update.efi"
+        sudo sed -i 's|^uki .*|uki /EFI/arch/before-update.efi|' \
+            "$esp/loader/entries/arch-snapshot-$number.conf"
         echo "Snapshot $number pinned: before update $(date '+%Y-%m-%d')"
         sudo mkdir -p "$(dirname "$STATE")"
         printf 'SNAPSHOT=%s\nDATE=%s\nBOOT_ID=%s\n' "$number" "$(date '+%Y-%m-%d')" "$(cat /proc/sys/kernel/random/boot_id)" \

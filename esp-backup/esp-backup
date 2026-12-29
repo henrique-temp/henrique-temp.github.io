@@ -43,7 +43,14 @@ case "${1:-backup}" in
         fi
         file=${2:-}
         test -f "$file"
-        tar -xzf "$file" -C "$ESP"
+        # Windows boot files are skipped unless asked: a
+        # restore must not roll back another system.
+        if [[ "${3:-}" == "--with-windows" ]]; then
+            tar -xzf "$file" -C "$ESP"
+        else
+            tar -xzf "$file" -C "$ESP" --exclude='./EFI/Microsoft' \
+                --exclude='EFI/Microsoft'
+        fi
         echo "Restored $file over $ESP."
         if command -v snapshot-entries > /dev/null; then
             echo "Run snapshot-entries sync to reconcile snapshot entries."

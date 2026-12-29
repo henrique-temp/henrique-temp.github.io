@@ -11,7 +11,7 @@
 #   snapshot-entries list       snapshots and their entry state
 #   snapshot-entries status     diagnose ESP, UKI, addons, unit
 #   snapshot-entries prune      remove orphan entries only
-#   snapshot-entries rollback N boot snapshot N once, next boot
+#   snapshot-entries boot-once N boot snapshot N once, next boot
 #   snapshot-entries pin N [name]    keep snapshot N forever
 #   snapshot-entries unpin N         let cleanup take it again
 #
@@ -46,7 +46,7 @@ Usage:
   snapshot-entries list         snapshots and their entry state
   snapshot-entries status       diagnose ESP, UKI, addons and unit
   snapshot-entries prune        remove orphan entries only
-  snapshot-entries rollback N   boot snapshot N once, next boot only
+  snapshot-entries boot-once N  boot snapshot N once, next boot only
   snapshot-entries pin N [name] keep snapshot N forever, named
   snapshot-entries unpin N      let cleanup take snapshot N again
   snapshot-entries --help       this help
@@ -57,7 +57,7 @@ straight from the boot menu. The newest snapshots get entries,
 titled with number, date and origin.
 
 Settings live in /etc/snapshot-entries.conf: KEEP, CONFIG,
-ESP, UKI and TITLE_PREFIX. sync, prune and rollback need root.
+ESP, UKI and TITLE_PREFIX. sync, prune and boot-once need root.
 See snapshot-entries(1).
 USAGE
 }
@@ -267,11 +267,11 @@ status() {
     echo "Entries:    $entries entr(ies), $addons addon(s), keeping $KEEP snapshot(s)"
 }
 
-rollback() {
+boot_once() {
     require_root
     local number=${1:-}
     if [[ -z "$number" ]]; then
-        echo "usage: snapshot-entries rollback N" >&2
+        echo "usage: snapshot-entries boot-once N" >&2
         exit 1
     fi
     if [[ ! -e "$(entry_file "$number")" ]]; then
@@ -281,7 +281,7 @@ rollback() {
     # One boot only: if it fails, the next boot is normal again
     bootctl set-oneshot "arch-snapshot-$number.conf"
     echo "Next boot: snapshot $number. The boot after that returns to normal."
-    logger -t snapshot-entries "rollback: snapshot $number set for next boot"
+    logger -t snapshot-entries "boot-once: snapshot $number set for next boot"
 }
 
 pin() {
@@ -293,14 +293,20 @@ pin() {
         echo "usage: snapshot-entries pin N [name]" >&2
         exit 1
     fi
-    # No cleanup algorithm means Snapper never deletes it;
-    # the name becomes the description and the menu title.
+    # No cleanup algorithm means Snapper never deletes it.
+    # The original algorithm is saved in userdata so unpin
+    # can hand back exactly what was there.
+    local original
+    original=$(sed -n 's:.*<cleanup>\(.*\)</cleanup>.*:\1:p' \
+        "/.snapshots/$number/info.xml")
     if [[ -n "$name" ]]; then
         snapper -c "$CONFIG" modify --description "$name" \
-            --cleanup-algorithm "" --userdata "pinned=yes" "$number"
+            --cleanup-algorithm "" \
+            --userdata "pinned=yes,cleanup=$original" "$number"
     else
         snapper -c "$CONFIG" modify \
-            --cleanup-algorithm "" --userdata "pinned=yes" "$number"
+            --cleanup-algorithm "" \
+            --userdata "pinned=yes,cleanup=$original" "$number"
     fi
     sync_entries
 }
@@ -312,8 +318,11 @@ unpin() {
         echo "usage: snapshot-entries unpin N" >&2
         exit 1
     fi
+    local original
+    original=$(tr '\n' ' ' < "/.snapshots/$number/info.xml" \
+        | sed -n 's:.*<key>cleanup</key> *<value>\([^<]*\)</value>.*:\1:p')
     snapper -c "$CONFIG" modify \
-        --cleanup-algorithm "timeline" --userdata "pinned=no" "$number"
+        --cleanup-algorithm "$original" --userdata "pinned=no" "$number"
     sync_entries
 }
 
@@ -323,7 +332,7 @@ case "${1:-sync}" in
     list)     list_entries ;;
     status)   status ;;
     prune)    prune ;;
-    rollback) rollback "${2:-}" ;;
+    boot-once|rollback) boot_once "${2:-}" ;;
     pin)      shift; pin "$@" ;;
     unpin)    unpin "${2:-}" ;;
     *)

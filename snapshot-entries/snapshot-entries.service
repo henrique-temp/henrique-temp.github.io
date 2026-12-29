@@ -3,6 +3,7 @@ Description=Reconcile systemd-boot snapshot entries
 
 [Service]
 Type=oneshot
+ExecStartPre=/usr/bin/sleep 2
 ExecStart=/usr/local/bin/snapshot-entries
 
 [Install]
