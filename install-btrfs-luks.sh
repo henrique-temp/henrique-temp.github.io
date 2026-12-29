@@ -30,7 +30,7 @@ source ./disk.conf
 # The snapshot-entries package must sit beside this script:
 # Snapper and the boot entries are part of the installation,
 # not a later setup step.
-test -f ./snapshot-entries-0.5.3.tar.gz
+test -f ./snapshot-entries-0.5.4.tar.gz
 test -f ./esp-backup-0.2.0.tar.gz
 test -f ./arch-update-0.3.2.tar.gz
 test -f ./arch-doctor-0.2.1.tar.gz
@@ -311,14 +311,13 @@ mkdir -p "$MOUNTPOINT/boot/loader/entries"
 
 cat > "$MOUNTPOINT/boot/loader/entries/arch.conf" <<EOF
 title    Arch Linux
-version  default
 sort-key arch-00
 uki      /EFI/arch/default.efi
 EOF
 
 cat > "$MOUNTPOINT/boot/loader/entries/arch-fallback.conf" <<EOF
 title    Arch Linux
-version  fallback
+version  Fallback
 sort-key arch-01
 uki      /EFI/arch/fallback.efi
 EOF
@@ -351,7 +350,7 @@ chmod 750 "$MOUNTPOINT/.snapshots"
 # snapshot-entries, from the package beside this script.
 # No heredocs: the package is the program, its manpage, its
 # config and its units, unpacked into the installed system.
-tar -xzf ./snapshot-entries-0.5.3.tar.gz -C "$MOUNTPOINT/tmp"
+tar -xzf ./snapshot-entries-0.5.4.tar.gz -C "$MOUNTPOINT/tmp"
 install -Dm755 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries" \
     "$MOUNTPOINT/usr/local/bin/snapshot-entries"
 install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.1" \

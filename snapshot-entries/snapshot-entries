@@ -145,7 +145,6 @@ sync_entries() {
     # these two entries are the top of the menu.
     cat > "$ENTRIES/arch.conf.tmp" <<ENTRY
 title    $TITLE_PREFIX
-version  default
 sort-key arch-00
 uki      $UKI
 ENTRY
@@ -153,7 +152,7 @@ ENTRY
 
     cat > "$ENTRIES/arch-fallback.conf.tmp" <<ENTRY
 title    $TITLE_PREFIX
-version  fallback
+version  Fallback
 sort-key arch-01
 uki      ${UKI%/*}/fallback.efi
 ENTRY
