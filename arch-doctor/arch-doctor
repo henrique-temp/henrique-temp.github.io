@@ -42,39 +42,36 @@ if command -v sbctl > /dev/null; then
     else
         bad "unsigned boot files (sudo sbctl sign-all)"
     fi
-else
-    warn "sbctl not installed yet (secure-boot-enroll.sh)"
 fi
-for entry in arch.conf arch-fallback.conf; do
-    if [[ -f "/boot/loader/entries/$entry" ]]; then
-        ok "entry $entry"
-    else
-        bad "entry $entry missing (sudo snapshot-entries sync)"
-    fi
-done
-esp_use=$(df --output=pcent /boot | tail -1 | tr -dc '0-9')
+esp=$(bootctl --print-esp-path 2>/dev/null || echo /boot)
+entries=$(ls "$esp/loader/entries"/*.conf 2>/dev/null | wc -l)
+if [[ "$entries" -gt 0 ]]; then
+    ok "$entries boot entr(ies) in $esp"
+else
+    warn "no Type #1 boot entries in $esp"
+fi
+esp_use=$(df --output=pcent "$esp" | tail -1 | tr -dc '0-9')
 if [[ "$esp_use" -lt 80 ]]; then
     ok "ESP ${esp_use}% used"
 else
     warn "ESP ${esp_use}% used"
 fi
 
-echo "Snapshots"
-count=$(ls -d /.snapshots/[0-9]* 2>/dev/null | wc -l)
-if [[ "$count" -gt 0 ]]; then
-    ok "$count snapshot(s), newest entries in the menu"
-else
-    bad "no snapshots"
-fi
-if [[ -d /.snapshots/1 ]]; then
-    ok "snapshot 1, the fresh install, still there"
-else
-    warn "snapshot 1 is gone"
-fi
-if systemctl is-active --quiet snapshot-entries.path; then
-    ok "snapshot-entries.path watching"
-else
-    bad "snapshot-entries.path not active"
+if [[ -d /.snapshots ]]; then
+    echo "Snapshots"
+    count=$(ls -d /.snapshots/[0-9]* 2>/dev/null | wc -l)
+    if [[ "$count" -gt 0 ]]; then
+        ok "$count snapshot(s)"
+    else
+        warn "no snapshots"
+    fi
+    if systemctl list-unit-files snapshot-entries.path > /dev/null 2>&1; then
+        if systemctl is-active --quiet snapshot-entries.path; then
+            ok "snapshot-entries.path watching"
+        else
+            bad "snapshot-entries.path not active"
+        fi
+    fi
 fi
 
 echo "System"
@@ -84,10 +81,10 @@ if [[ "$failed" -eq 0 ]]; then
 else
     bad "$failed failed unit(s): systemctl --failed"
 fi
-if systemctl is-active --quiet NetworkManager.service; then
+if systemctl is-active --quiet NetworkManager.service || systemctl is-active --quiet systemd-networkd.service; then
     ok "network up"
 else
-    warn "NetworkManager not active"
+    warn "no network manager active"
 fi
 root_use=$(df --output=pcent / | tail -1 | tr -dc '0-9')
 if [[ "$root_use" -lt 85 ]]; then
@@ -96,8 +93,8 @@ else
     warn "root ${root_use}% used"
 fi
 
-echo "Drift"
-if command -v arch-drift > /dev/null; then
+if command -v arch-drift > /dev/null && [[ -f /usr/local/share/arch-drift/manifest ]]; then
+    echo "Drift"
     drift=$(arch-drift 2>/dev/null | grep -c '^  [a-z/]' || true)
     if [[ "$drift" -eq 0 ]]; then
         ok "system matches the scripts"

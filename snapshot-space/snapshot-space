@@ -30,6 +30,10 @@ fi
 echo "Root: $(df -h --output=used,size,pcent / | tail -1 | awk '{print $1" of "$2" ("$3")"}')"
 echo "ESP:  $(df -h --output=used,size,pcent /boot | tail -1 | awk '{print $1" of "$2" ("$3")"}')"
 echo
+if [[ ! -d /.snapshots ]]; then
+    echo "No /.snapshots here; snapper is optional for this report."
+    exit 0
+fi
 echo "Snapshots:"
 for number in $(ls /.snapshots 2>/dev/null | sort -n); do
     info="/.snapshots/$number/info.xml"

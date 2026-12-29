@@ -19,6 +19,12 @@ if [[ "$EUID" != "0" ]]; then
 fi
 
 cd "$(dirname "$0")"
+# snapper is required: without it there are no snapshots
+# to make entries for.
+if ! command -v snapper > /dev/null; then
+    echo "install.sh: snapper is required" >&2
+    exit 1
+fi
 
 install -Dm755 snapshot-entries /usr/local/bin/snapshot-entries
 install -Dm644 snapshot-entries.1 \

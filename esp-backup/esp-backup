@@ -13,7 +13,9 @@
 
 set -euo pipefail
 
-ESP=/boot
+# The ESP is wherever bootctl says, /boot or /efi or /boot/efi;
+# ESP_BACKUP_ESP overrides.
+ESP=${ESP_BACKUP_ESP:-$(bootctl --print-esp-path 2>/dev/null || echo /boot)}
 
 usage() {
     cat <<USAGE
