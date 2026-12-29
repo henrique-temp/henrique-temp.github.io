@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+
+# arch-drift: what changed outside the scripts.
+#
+# Compares the live system with what the arch-scripts set
+# declares: explicit packages, enabled services, and /etc
+# against snapshot 1, the pinned fresh install. Reports
+# only; it never changes anything.
+#
+#   arch-drift            the report
+#   arch-drift --help     this help
+#
+# Known, accepted drift goes in /etc/arch-drift.ignore,
+# one package, service or path per line.
+
+set -euo pipefail
+
+MANIFEST=/usr/local/share/arch-drift/manifest
+IGNORE=/etc/arch-drift.ignore
+
+if [[ "${1:-}" == "-h" || "${1:-}" == "--help" || "${1:-}" == "help" ]]; then
+    cat <<USAGE
+arch-drift - what changed outside the scripts
+
+Usage:
+  arch-drift          report drift from the declared system
+  arch-drift --help   this help
+
+Compares explicit packages and enabled services with the
+manifest the scripts declare, and /etc with snapshot 1,
+the pinned fresh install. Reports only.
+
+Accepted drift goes in /etc/arch-drift.ignore, one package,
+service or path per line. See arch-drift(1).
+USAGE
+    exit 0
+fi
+
+section() {
+    sed -n "/^\[$1\]/,/^\[/p" "$MANIFEST" | grep -v '^\[' | grep -v '^#' | grep -v '^$' | sort -u
+}
+
+ignored() {
+    [[ -f "$IGNORE" ]] && grep -vxF -f "$IGNORE" || cat
+}
+
+report() {
+    local title=$1 list=$2
+    echo
+    echo "$title"
+    if [[ -n "$list" ]]; then
+        echo "$list" | sed 's/^/  /'
+    else
+        echo "  none"
+    fi
+}
+
+declared_packages=$(section packages)
+installed_packages=$(pacman -Qqe | sort -u)
+
+report "Packages installed by hand, in no script:" \
+    "$(comm -13 <(echo "$declared_packages") <(echo "$installed_packages") | ignored)"
+
+report "Packages in the scripts, not installed:" \
+    "$(comm -23 <(echo "$declared_packages") <(echo "$installed_packages") | ignored)"
+
+declared_services=$(section services)
+enabled_services=$(systemctl list-unit-files --state=enabled --no-legend \
+    | awk '{print $1}' | sort -u)
+
+report "Services enabled by hand:" \
+    "$(comm -13 <(echo "$declared_services") <(echo "$enabled_services") | ignored)"
+
+report "Services declared, not enabled:" \
+    "$(comm -23 <(echo "$declared_services") <(echo "$enabled_services") | ignored)"
+
+# /etc against snapshot 1. The noise filter drops what the
+# system generates itself on every install.
+if command -v snapper > /dev/null && [[ -d /.snapshots/1 ]]; then
+    etc_drift=$(sudo snapper -c root status 1..0 2>/dev/null \
+        | awk '$2 ~ /^\/etc\// {print $2}' \
+        | grep -v -E '^/etc/(machine-id|hostname|hosts|locale\.conf|localtime|adjtime|passwd|shadow|group|gshadow|subuid|subgid|fstab|crypttab|resolv\.conf|ssl/|ssh/ssh_host_|snapper/|snapshot-entries\.conf|systemd/system/)' \
+        | sort -u | ignored || true)
+    report "/etc changed since snapshot 1:" "$etc_drift"
+fi
+
+exit 0

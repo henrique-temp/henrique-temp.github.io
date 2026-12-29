@@ -1,0 +1,23 @@
+.TH ARCH-DRIFT 1 "December 2026" "arch-drift" "User Commands"
+.SH NAME
+arch-drift \- what changed outside the scripts
+.SH SYNOPSIS
+.B arch-drift
+.br
+.B arch-drift --help
+.SH DESCRIPTION
+.B arch-drift
+compares the live system with what the arch-scripts set declares: explicit packages, enabled services, and
+.I /etc
+against snapshot 1, the pinned fresh install. It reports only and never changes anything. Each item is a decision: put it in a script, remove it from the system, or accept it in the ignore file.
+.SH FILES
+.TP
+.I /usr/local/share/arch-drift/manifest
+Packages and services the scripts declare, generated from them.
+.TP
+.I /etc/arch-drift.ignore
+Accepted drift, one package, service or path per line.
+.SH SEE ALSO
+.BR snapshot-entries (1),
+.BR snapper (8),
+.BR pacman (8)
