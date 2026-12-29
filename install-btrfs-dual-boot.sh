@@ -411,35 +411,12 @@ systemctl --root="$MOUNTPOINT" enable \
     arch-update-check.service
 
 # Snapshot 1: the exact state of the system as installed,
-# pinned so cleanup never takes it, with its boot entry
-# and addon written now so the first menu already shows it.
-mkdir "$MOUNTPOINT/.snapshots/1"
-btrfs subvolume snapshot -r "$MOUNTPOINT" "$MOUNTPOINT/.snapshots/1/snapshot"
-cat > "$MOUNTPOINT/.snapshots/1/info.xml" <<EOF
-<?xml version="1.0"?>
-<snapshot>
-  <type>single</type>
-  <num>1</num>
-  <date>$(date '+%Y-%m-%d %H:%M:%S')</date>
-  <description>Fresh install</description>
-  <userdata>
-    <key>pinned</key>
-    <value>yes</value>
-  </userdata>
-</snapshot>
-EOF
-
-mkdir -p "$MOUNTPOINT/boot/loader/snapshot-addons"
-arch-chroot "$MOUNTPOINT" ukify build \
-    --cmdline="rootflags=subvol=@.snapshots/1/snapshot" \
-    --output=/boot/loader/snapshot-addons/snapshot-1.addon.efi
-cat > "$MOUNTPOINT/boot/loader/entries/arch-snapshot-1.conf" <<EOF
-title    Arch Linux
-version  Snapshot 1, $(date '+%Y-%m-%d %H:%M'), pinned: Fresh install
-sort-key arch-snapshot-999998
-uki      /EFI/arch/default.efi
-extra    /loader/snapshot-addons/snapshot-1.addon.efi
-EOF
+# made and pinned by the programs themselves, so the format
+# lives in one place. Pinning also reconciles the boot
+# entries, so the first menu already shows it.
+arch-chroot "$MOUNTPOINT" snapper --no-dbus -c root create \
+    --description "Fresh install"
+arch-chroot "$MOUNTPOINT" snapshot-entries pin 1 "Fresh install"
 
 # Unmount $MOUNTPOINT
 umount -R "$MOUNTPOINT"
