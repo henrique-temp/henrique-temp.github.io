@@ -29,3 +29,5 @@ man snapshot-entries
 A systemd path unit watches `/.snapshots` and syncs whenever a snapshot is created or deleted. Settings live in `/etc/snapshot-entries.conf`.
 
 All entries boot the current kernel. A snapshot taken before a kernel update may boot without its matching modules; the entries are meant to undo package and configuration changes.
+
+Pin a snapshot so cleanup never deletes it and it always keeps a boot entry, however old: `snapshot-entries pin N name`. Undo with `snapshot-entries unpin N`.

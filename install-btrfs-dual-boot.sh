@@ -27,6 +27,11 @@ source ./disk.conf
     -n "$DISK"
 ]] || exit 1
 
+# The snapshot-entries package must sit beside this script:
+# Snapper and the boot entries are part of the installation,
+# not a later setup step.
+test -f ./snapshot-entries.tar.gz
+
 # UEFI
 if [[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" != "64" ]]; then
     exit 1
@@ -190,6 +195,8 @@ SYSTEM_PACKAGES=(
     systemd-ukify
     networkmanager
     btrfs-progs
+    snapper
+    snap-pac
     dosfstools
     amd-ucode
     vim
@@ -321,9 +328,61 @@ SYSTEMD_SERVICES=(
     systemd-resolved.service
     systemd-oomd.service
     systemd-boot-update.service
+    snapper-timeline.timer
+    snapper-cleanup.timer
+    snapshot-entries.path
+    snapshot-entries.service
 )
 
 systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
+
+# Snapper configuration. The @.snapshots subvolume is already
+# mounted on /.snapshots, and snapper refuses to create its
+# config over an existing mount, so unmount it, let snapper
+# create the config, delete the .snapshots subvolume snapper
+# made, and mount @.snapshots back.
+umount "$MOUNTPOINT/.snapshots"
+rm -r "$MOUNTPOINT/.snapshots"
+arch-chroot "$MOUNTPOINT" snapper -c root create-config /
+btrfs subvolume delete "$MOUNTPOINT/.snapshots"
+mkdir "$MOUNTPOINT/.snapshots"
+mount -o "$BTRFS_OPTIONS,subvol=@.snapshots" "$ROOT" "$MOUNTPOINT/.snapshots"
+chmod 750 "$MOUNTPOINT/.snapshots"
+
+# snapshot-entries, from the package beside this script.
+# No heredocs: the package is the program, its manpage, its
+# config and its units, unpacked into the installed system.
+tar -xzf ./snapshot-entries.tar.gz -C "$MOUNTPOINT/tmp"
+install -Dm755 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries" \
+    "$MOUNTPOINT/usr/local/bin/snapshot-entries"
+install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.1" \
+    "$MOUNTPOINT/usr/local/share/man/man1/snapshot-entries.1"
+install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.conf" \
+    "$MOUNTPOINT/etc/snapshot-entries.conf"
+install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.service" \
+    "$MOUNTPOINT/etc/systemd/system/snapshot-entries.service"
+install -Dm644 "$MOUNTPOINT/tmp/snapshot-entries/snapshot-entries.path" \
+    "$MOUNTPOINT/etc/systemd/system/snapshot-entries.path"
+rm -r "$MOUNTPOINT/tmp/snapshot-entries"
+
+# Snapshot 1: the exact state of the system as installed,
+# pinned so cleanup never takes it. The service reconciles
+# the boot entries on the first boot.
+mkdir "$MOUNTPOINT/.snapshots/1"
+btrfs subvolume snapshot -r "$MOUNTPOINT" "$MOUNTPOINT/.snapshots/1/snapshot"
+cat > "$MOUNTPOINT/.snapshots/1/info.xml" <<EOF
+<?xml version="1.0"?>
+<snapshot>
+  <type>single</type>
+  <num>1</num>
+  <date>$(date '+%Y-%m-%d %H:%M:%S')</date>
+  <description>Fresh install</description>
+  <userdata>
+    <key>pinned</key>
+    <value>yes</value>
+  </userdata>
+</snapshot>
+EOF
 
 # Unmount $MOUNTPOINT
 umount -R "$MOUNTPOINT"

@@ -4,7 +4,7 @@
 # the keys up and enroll them in the firmware.
 #
 # Put the firmware in Setup Mode before installing Arch,
-# and run this after setup-snapper.sh. Copy the backup
+# Snapper is already installed. Copy the backup
 # file outside the PC when it finishes, then reboot.
 # Secure Boot may already be enabled; if it is not,
 # enable it in the firmware before secure-boot-tpm.sh.

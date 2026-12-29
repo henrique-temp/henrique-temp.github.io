@@ -12,6 +12,8 @@
 #   snapshot-entries status     diagnose ESP, UKI, addons, unit
 #   snapshot-entries prune      remove orphan entries only
 #   snapshot-entries rollback N boot snapshot N once, next boot
+#   snapshot-entries pin N [name]    keep snapshot N forever
+#   snapshot-entries unpin N         let cleanup take it again
 #
 # Settings live in /etc/snapshot-entries.conf.
 
@@ -45,6 +47,8 @@ Usage:
   snapshot-entries status       diagnose ESP, UKI, addons and unit
   snapshot-entries prune        remove orphan entries only
   snapshot-entries rollback N   boot snapshot N once, next boot only
+  snapshot-entries pin N [name] keep snapshot N forever, named
+  snapshot-entries unpin N      let cleanup take snapshot N again
   snapshot-entries --help       this help
 
 Every entry boots the same UKI; a signed cmdline addon carries
@@ -64,16 +68,25 @@ snapshots() {
     # Read Snapper's own metadata files with grep and sed,
     # no jq: /.snapshots/N/info.xml carries number, date
     # and description for every snapshot.
-    local count=0 dir number date description
+    local count=0 dir number date description pinned
     for number in $(ls /.snapshots 2>/dev/null | sort -rn); do
         dir="/.snapshots/$number"
         [[ "$number" =~ ^[0-9]+$ ]] || continue
         [[ -f "$dir/info.xml" ]] || continue
         date=$(sed -n 's:.*<date>\(.*\)</date>.*:\1:p' "$dir/info.xml")
         description=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$dir/info.xml")
-        printf '%s\t%s\t%s\n' "$number" "$date" "$description"
-        count=$((count + 1))
-        [[ "$count" -ge "$KEEP" ]] && break
+        pinned=""
+        if tr '\n' ' ' < "$dir/info.xml" | grep -q '<key>pinned</key> *<value>yes</value>'; then
+            pinned="$description"
+        fi
+        # Pinned snapshots always get an entry, however old;
+        # the rest fill the newest KEEP places.
+        if [[ -n "$pinned" ]]; then
+            printf '%s\t%s\t%s\t%s\n' "$number" "$date" "$description" "$pinned"
+        elif [[ "$count" -lt "$KEEP" ]]; then
+            printf '%s\t%s\t%s\t%s\n' "$number" "$date" "$description" "$pinned"
+            count=$((count + 1))
+        fi
     done
 }
 
@@ -138,7 +151,7 @@ ENTRY
     local list created=0 removed=0 signed=0
     list=$(snapshots)
 
-    while IFS=$'\t' read -r number date description; do
+    while IFS=$'\t' read -r number date description pinned; do
         [[ -n "$number" ]] || continue
         local addon entry origin version sortkey
         addon=$(addon_file "$number")
@@ -171,7 +184,11 @@ ENTRY
             pacman\ *) origin=pacman ;;
             *)         origin=manual ;;
         esac
-        version="Snapshot $number, ${date:0:16}, $origin"
+        if [[ -n "$pinned" ]]; then
+            version="Snapshot $number, ${date:0:16}, pinned: $pinned"
+        else
+            version="Snapshot $number, ${date:0:16}, $origin"
+        fi
 
         # Snapshots group after the main entries,
         # newest first
@@ -220,7 +237,7 @@ prune() {
 
 list_entries() {
     local number date description state
-    while IFS=$'\t' read -r number date description; do
+    while IFS=$'\t' read -r number date description pinned; do
         [[ -n "$number" ]] || continue
         if [[ -e "$(entry_file "$number")" && -e "$(addon_file "$number")" ]]; then
             state="entry ok"
@@ -267,6 +284,39 @@ rollback() {
     logger -t snapshot-entries "rollback: snapshot $number set for next boot"
 }
 
+pin() {
+    require_root
+    local number=${1:-}
+    shift || true
+    local name="$*"
+    if [[ -z "$number" ]]; then
+        echo "usage: snapshot-entries pin N [name]" >&2
+        exit 1
+    fi
+    # No cleanup algorithm means Snapper never deletes it;
+    # the name becomes the description and the menu title.
+    if [[ -n "$name" ]]; then
+        snapper -c "$CONFIG" modify --description "$name" \
+            --cleanup-algorithm "" --userdata "pinned=yes" "$number"
+    else
+        snapper -c "$CONFIG" modify \
+            --cleanup-algorithm "" --userdata "pinned=yes" "$number"
+    fi
+    sync_entries
+}
+
+unpin() {
+    require_root
+    local number=${1:-}
+    if [[ -z "$number" ]]; then
+        echo "usage: snapshot-entries unpin N" >&2
+        exit 1
+    fi
+    snapper -c "$CONFIG" modify \
+        --cleanup-algorithm "timeline" --userdata "pinned=no" "$number"
+    sync_entries
+}
+
 case "${1:-sync}" in
     sync)     sync_entries ;;
     -h|--help|help) usage ;;
@@ -274,6 +324,8 @@ case "${1:-sync}" in
     status)   status ;;
     prune)    prune ;;
     rollback) rollback "${2:-}" ;;
+    pin)      shift; pin "$@" ;;
+    unpin)    unpin "${2:-}" ;;
     *)
         usage >&2
         exit 1

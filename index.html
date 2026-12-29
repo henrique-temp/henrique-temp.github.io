@@ -246,11 +246,10 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> for f in setup-snapper.sh secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
+    <pre><span class="p">$</span> for f in secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
 </div>
 
 <ol class="steps">
-    <li><a href="setup-snapper.sh"><code>setup-snapper.sh</code></a> — Snapper snapshots of the root subvolume, set up first so every later step has a snapshot to fall back to. The newest snapshots also get systemd-boot entries, titled with number, date and origin, so an older root can be booted straight from the boot menu. They are managed by the <code>snapshot-entries</code> program the setup installs: <code>sync</code>, <code>list</code>, <code>status</code>, <code>prune</code> and <code>rollback N</code> to boot a snapshot once.</li>
     <li><a href="secure-boot-enroll.sh"><code>secure-boot-enroll.sh</code></a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch, copy the backup outside the PC when it finishes, then reboot.</li>
     <li><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</li>
     <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>
@@ -264,8 +263,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 
 <div class="term">
     <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> bash setup-snapper.sh
-<span class="p">$</span> bash secure-boot-enroll.sh
+    <pre><span class="p">$</span> bash secure-boot-enroll.sh
 <span class="c"># copy the backup outside the PC, reboot, then:</span>
 <span class="p">$</span> bash secure-boot-tpm.sh
 <span class="p">$</span> bash secure-boot-recovery-key.sh
@@ -281,6 +279,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     <tr><td>Partitions</td><td>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</td></tr>
     <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
     <tr><td>Boot</td><td>UKIs at <code>/EFI/arch/default.efi</code> and <code>/EFI/arch/fallback.efi</code>, with explicit systemd-boot entries for the main system, the fallback and the snapshots. Nothing is auto-discovered. This is a personal, opinionated setup; read the scripts before running them.</td></tr>
+    <tr><td>Snapshots</td><td>Snapper and snap-pac from the first boot, managed by the <code>snapshot-entries</code> program installed from the package beside the installer. Snapshot 1 is the system as installed, pinned; pin any other with <code>snapshot-entries pin N name</code>.</td></tr>
     <tr><td>Base system</td><td>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</td></tr>
     <tr><td>User</td><td>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
 </table>
@@ -313,12 +312,7 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
         </div>
     </li>
     <li>Edit <code>disk.conf</code> so the Secure Boot scripts read the right disk. system.conf is not needed from here on.</li>
-    <li>Run Snapper first, so every later step has a snapshot to fall back to:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash setup-snapper.sh</pre>
-        </div>
-    </li>
+    <li>Snapper and the snapshot boot entries are already installed: snapshot 1 is the freshly installed system, pinned, and the menu reconciles itself on every boot and every snapshot change.</li>
     <li>Enroll the Secure Boot keys:
         <div class="term">
             <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
