@@ -45,7 +45,9 @@ case "${1:-backup}" in
         test -f "$file"
         tar -xzf "$file" -C "$ESP"
         echo "Restored $file over $ESP."
-        echo "Run snapshot-entries sync to reconcile snapshot entries."
+        if command -v snapshot-entries > /dev/null; then
+            echo "Run snapshot-entries sync to reconcile snapshot entries."
+        fi
         ;;
     *)
         dir=${1:-.}
