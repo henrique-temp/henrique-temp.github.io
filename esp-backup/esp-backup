@@ -43,6 +43,10 @@ case "${1:-backup}" in
         fi
         file=${2:-}
         test -f "$file"
+        # Validate the archive before touching the ESP, and
+        # never delete anything: restore only overwrites what
+        # the backup manages, Microsoft included only on ask.
+        tar -tzf "$file" > /dev/null
         # Windows boot files are skipped unless asked: a
         # restore must not roll back another system.
         if [[ "${3:-}" == "--with-windows" ]]; then

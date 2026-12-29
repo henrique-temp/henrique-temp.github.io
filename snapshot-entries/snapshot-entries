@@ -194,11 +194,18 @@ ENTRY
         # newest first
         sortkey=$(printf 'arch-snapshot-%06d' $((999999 - number)))
 
+        # A pinned entry may point at a saved UKI matching
+        # its modules (arch-update does this); never let a
+        # sync overwrite that pointer.
+        entry_uki=$UKI
+        if [[ -f "$entry" ]] && grep -q 'before-update' "$entry"; then
+            entry_uki=$(awk '$1 == "uki" {print $2}' "$entry")
+        fi
         cat > "$entry.tmp" <<ENTRY
 title    $TITLE_PREFIX
 version  $version
 sort-key $sortkey
-uki      $UKI
+uki      $entry_uki
 extra    /loader/snapshot-addons/snapshot-$number.addon.efi
 ENTRY
         mv "$entry.tmp" "$entry"
