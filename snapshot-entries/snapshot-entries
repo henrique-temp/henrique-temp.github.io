@@ -79,6 +79,12 @@ snapshots() {
         if tr '\n' ' ' < "$dir/info.xml" | grep -q '<key>pinned</key> *<value>yes</value>'; then
             pinned="${description:-yes}"
         fi
+        # A snap-pac pair gets one entry, for the pre snapshot:
+        # the post is the system after the transaction, which
+        # the main entry already boots.
+        if grep -q '<type>post</type>' "$dir/info.xml"; then
+            continue
+        fi
         # A hidden snapshot keeps its pin but no boot entry:
         # the fresh install is good to keep, not to boot daily.
         if tr '\n' ' ' < "$dir/info.xml" | grep -q '<key>entry</key> *<value>no</value>'; then
