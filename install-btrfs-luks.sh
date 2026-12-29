@@ -344,7 +344,7 @@ systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
 # made, and mount @.snapshots back.
 umount "$MOUNTPOINT/.snapshots"
 rm -r "$MOUNTPOINT/.snapshots"
-arch-chroot "$MOUNTPOINT" snapper -c root create-config /
+arch-chroot "$MOUNTPOINT" snapper --no-dbus -c root create-config /
 btrfs subvolume delete "$MOUNTPOINT/.snapshots"
 mkdir "$MOUNTPOINT/.snapshots"
 mount -o "$BTRFS_OPTIONS,subvol=@.snapshots" "$LUKS_DEVICE" "$MOUNTPOINT/.snapshots"
