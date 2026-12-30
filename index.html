@@ -273,9 +273,8 @@ footer .mono { font-family: ui-monospace, Consolas, monospace; }
 <h3>Download</h3>
 <p>Everything in one tarball: the installer, <code>system.conf</code>, <code>disk.conf</code> and <code>debian.sources</code>.</p>
 <div class="term"><div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">live system</span><button class="copy" type="button">copy</button></div>
-<pre><code>curl -LO https://henrique-temp.github.io/debian-scripts.tar.gz
-tar -xzf debian-scripts.tar.gz
-cd debian-scripts</code></pre></div>
+<pre><code>curl https://henrique-temp.github.io/debian-scripts.tar.gz | tar -xz</code></pre></div>
+<p class="muted">One line: it downloads and extracts into a <code>debian-scripts/</code> folder, ready to configure.</p>
 </div>
 
 <div class="step-block">
