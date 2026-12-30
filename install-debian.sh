@@ -1,45 +1,25 @@
 #!/usr/bin/env bash
 
+# Install Debian 13 "trixie": LUKS2 + Btrfs, mmdebstrap
+# bootstrap, systemd-boot with Debian's signed shim.
 # Tested in a VirtualBox VM (UEFI, Secure Boot,
-# dual-boot layout) on 2026-12-30: boots to the LUKS
-# prompt and login. Not yet run on a real disk.
+# dual-boot) on 2026-12-30. Not yet run on a real disk.
 #
-# Install Debian 13 "trixie": partition the disk, set up LUKS
-# and Btrfs, bootstrap the base system with mmdebstrap and
-# install systemd-boot with the signed shim chain.
+# Run as root in a Debian live system booted in UEFI
+# mode, from the folder holding system.conf and
+# disk.conf. The disk named in disk.conf is erased
+# without asking.
 #
-# Corrected from the reference VM install with Debian's
-# own installer (expert mode, systemd-boot chosen there):
-# ESP contents, loader entries, fstab, crypttab and the
-# shim chain below match what that installer produced.
-#
-# Run as root in a Debian live system booted in UEFI mode,
-# from the folder holding system.conf and disk.conf, after
-# editing those files. The disk named in disk.conf is
-# erased without asking.
-#
-# Based on appendix D.3 of the Debian installation manual
-# (installing without the menu-driven installer), with
-# mmdebstrap in place of debootstrap: it resolves with
-# apt itself, takes the deb822 sources file as it is and
-# installs the standard package set in one pass. No Arch
-# utilities, no sbctl, no own Secure
-# Boot keys, no UKIs built by hand: Secure Boot here is
-# Debian's signed shim chain-loading Debian's signed
-# systemd-boot, and the kernel is Debian's signed kernel.
-#
-# If the script stops in the middle, the target stays
-# mounted. Undo it by hand with:
+# If it stops in the middle, undo by hand:
 #   umount -R /mnt
 #   cryptsetup close cryptroot
 
 # Set protections for the following script
 set -euo pipefail
 
-# The chroot inherits the live system's locale, which
-# does not exist in the target yet. C.UTF-8 always
-# exists and keeps perl quiet during the whole install.
-export LANG=C.UTF-8 LC_ALL=C.UTF-8
+# The live locale does not exist in the target yet;
+# C.UTF-8 always does and keeps perl quiet.
+export LANG=C.UTF-8 LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive
 unset LANGUAGE
 
 source ./system.conf
@@ -58,23 +38,11 @@ source ./disk.conf
     ( "$DUAL_BOOT" == "true" || "$DUAL_BOOT" == "false" )
 ]] || exit 1
 
-# Root
-if [[ "$(id -u)" != "0" ]]; then
-    exit 1
-fi
+[[ "$(id -u)" == "0" ]] || exit 1
+[[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" == "64" ]] || exit 1
+ping -c 4 deb.debian.org >/dev/null 2>&1 || exit 1
 
-# UEFI
-if [[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" != "64" ]]; then
-    exit 1
-fi
-
-# Ping
-if ! ping -c 4 deb.debian.org >/dev/null 2>&1; then
-    exit 1
-fi
-
-# Tools on the live system. The live system is Debian, so
-# this is apt, and mmdebstrap lays down the base system.
+# Tools on the live system
 LIVE_PACKAGES=(
     mmdebstrap
     cryptsetup
@@ -86,23 +54,18 @@ LIVE_PACKAGES=(
     ca-certificates
 )
 
-# Drop the live medium itself as an apt source. It
-# only makes apt complain that its Version value
-# changed from '13' to "'13'", and everything needed
-# comes from the network anyway.
+# Drop the live medium as an apt source: it only makes
+# apt complain about its Version value.
 grep -rl '/run/live/medium' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null | xargs -r sed -i '\|/run/live/medium|d'
 
 apt-get update
 apt-get install -y "${LIVE_PACKAGES[@]}"
 
-# Sync the clock. A wrong clock breaks package
-# signatures. The live image ships no NTP service,
-# which is why systemd-timesyncd is installed above:
-# without it, timedatectl answers "NTP not supported".
+# Sync the clock (wrong clock breaks signatures). The
+# live image has no NTP service, hence timesyncd above.
 timedatectl set-ntp true
 
 # Partitioning
-# Show the disk that is about to be erased.
 lsblk -d -o NAME,MODEL,SIZE "$DISK"
 
 BOOT="${DISK}1"
@@ -135,15 +98,12 @@ else
         -p "$DISK"
 fi
 
-# Make the kernel re-read the partition table.
-# partprobe would do this, but parted is not in the
-# live image; blockdev is, from util-linux.
+# Re-read the partition table. No partprobe in the
+# live image; blockdev is there.
 blockdev --rereadpt "$DISK"
 udevadm settle
 
-# Cryptsetup
-# LUKS2, named cryptroot. The sector size is forced to
-# 4096: the 1 TB SATA SSD reports 512.
+# LUKS2. Sector size forced to 4096: the SSD reports 512.
 LUKS_NAME="cryptroot"
 
 echo -n "$LUKS_PASSWORD" | cryptsetup -q luksFormat -d - --type luks2 --sector-size 4096 "$ROOT"
@@ -161,9 +121,7 @@ if [[ "$DUAL_BOOT" == "true" ]]; then
     mkfs.ntfs -f "$RECOVERY"
 fi
 
-# Create the Btrfs subvolumes. The Debian installer
-# creates a single @rootfs subvolume; this script keeps
-# the Arch layout, with @ as the root subvolume.
+# Btrfs subvolumes (Arch layout, @ as root)
 MOUNTPOINT="/mnt"
 
 mount "$LUKS_DEVICE" "$MOUNTPOINT"
@@ -183,14 +141,7 @@ done
 
 umount "$MOUNTPOINT"
 
-# Mount the subvolumes and the ESP. The installer
-# mounts the ESP at /boot/efi; this script mounts it
-# at /boot, like the Arch scripts, so the paths read
-# /boot/EFI and /boot/loader instead of repeating efi.
-# bootctl and the systemd-boot package hooks look for
-# the ESP at /efi, /boot and /boot/efi, in that order,
-# and the shim integration asks bootctl where it is,
-# so /boot is a supported place, not a hack.
+# Mount subvolumes and ESP (at /boot; bootctl looks there)
 BTRFS_OPTIONS="noatime,compress=zstd:5"
 
 for ITEM in "${BTRFS_SUBVOLUMES[@]}"; do
@@ -199,27 +150,12 @@ done
 
 mount -m -o umask=0077 "$BOOT" "$MOUNTPOINT/boot"
 
-# Bootstrap the base system. mmdebstrap takes the
-# debian.sources file from this folder as its mirror
-# definition, so the installed system is born with
-# deb822 sources -- trixie, trixie-updates and
-# trixie-security, all four components, https -- and
-# nothing has to be rewritten or removed afterwards.
-# The installer still writes the classic sources.list;
-# forcing deb822 is a choice of this script. The
-# minbase variant on purpose: the standard set comes
-# later, after the preseeding, so locales and tzdata
-# are configured from the preseeded answers when they
-# install -- the same order the Debian installer
-# uses. debconf-utils comes along now so the
-# preseeding below needs no separate install.
-# ca-certificates is included by mmdebstrap
-# itself when it sees an https mirror.
-# --skip=check/empty: the target already holds the
-# mounted subvolumes and the ESP, so it is not empty
-# and mmdebstrap would refuse it. Skipping the check
-# lets the bootstrap write straight into each
-# subvolume, where the files belong.
+# Bootstrap: minbase, so the standard set installs
+# after the preseeding and locales/tzdata are born
+# configured -- the installer's order. debian.sources
+# is the mirror definition, so the system is born
+# deb822. --skip=check/empty: subvolumes and ESP are
+# already mounted on the target.
 mmdebstrap \
     --skip=check/empty \
     --arch=amd64 \
@@ -229,8 +165,7 @@ mmdebstrap \
     "$MOUNTPOINT" \
     ./debian.sources
 
-# Fstab, written by hand. No subvolid=, so a snapshot
-# rollback is not tied to a numeric subvolume id.
+# Fstab by hand, no subvolid=
 BTRFS_UUID=$(blkid -s UUID -o value "$LUKS_DEVICE")
 BOOT_UUID=$(blkid -s UUID -o value "$BOOT")
 
@@ -244,24 +179,11 @@ UUID=$BTRFS_UUID /.snapshots btrfs $BTRFS_OPTIONS,subvol=@.snapshots 0 0
 UUID=$BOOT_UUID /boot vfat umask=0077 0 1
 EOF
 
-# Crypttab: what the initramfs unlocks at boot, in
-# the shape the installer writes: luks,discard and
-# x-initrd.attach, so systemd attaches the volume
-# already in the initrd. The discard here is what lets
-# fstrim pass through LUKS; it is not the synchronous
-# discard mount option.
-cat > "$MOUNTPOINT/etc/crypttab" <<EOF
-$LUKS_NAME UUID=$LUKS_UUID none luks,discard,x-initrd.attach
-EOF
+# Crypttab, in the shape the installer writes
+echo "$LUKS_NAME UUID=$LUKS_UUID none luks,discard,x-initrd.attach" > "$MOUNTPOINT/etc/crypttab"
 
-# Kernel command line, written before any kernel is
-# installed. The systemd-boot package hooks read
-# /etc/kernel/cmdline when they copy a kernel onto the
-# ESP and write its loader entry; without this file they
-# would fall back to the live system's /proc/cmdline.
-# The reference VM confirmed both halves: the installer
-# writes this same file, and a kernel update through
-# apt creates the new loader entry alone.
+# Kernel command line before any kernel: the
+# systemd-boot hooks read it for the loader entry.
 mkdir -p "$MOUNTPOINT/etc/kernel"
 
 echo "root=UUID=$BTRFS_UUID rootflags=subvol=@" > "$MOUNTPOINT/etc/kernel/cmdline"
@@ -280,13 +202,11 @@ ff02::1    ip6-allnodes
 ff02::2    ip6-allrouters
 EOF
 
-# Network inside the chroot: borrow the live system's
-# resolver until NetworkManager owns the installed one.
+# Borrow the live resolver for the chroot
 cp --dereference /etc/resolv.conf "$MOUNTPOINT/etc/resolv.conf"
 
-# Bind mounts for the chroot, EFI variables included:
-# the systemd-boot package writes its EFI boot entry
-# when it is installed, and that needs efivars.
+# Bind mounts for the chroot, efivars included: the
+# systemd-boot package writes its EFI entry on install.
 mount --bind /dev "$MOUNTPOINT/dev"
 mount --bind /dev/pts "$MOUNTPOINT/dev/pts"
 mount -t proc proc "$MOUNTPOINT/proc"
@@ -294,39 +214,17 @@ mount -t sysfs sysfs "$MOUNTPOINT/sys"
 mount -t efivarfs efivarfs "$MOUNTPOINT/sys/firmware/efi/efivars"
 mount --bind /run "$MOUNTPOINT/run"
 
-# Packages, part one: everything that must already be
-# in place when the kernel arrives. The systemd-boot
-# hooks (kernel postinst and initramfs post-update) are
-# what copy kernel and initrd to the ESP and write the
-# loader entry, so the bootloader goes in before the
-# kernel, not after.
-# Secure Boot chain: shim-signed (Microsoft-signed shim)
-# chain-loads systemd-boot-efi-amd64-signed (Debian-signed
-# systemd-boot). No GRUB anywhere: the systemd-boot
-# integration is a no-op while GRUB is installed.
-# The reference VM confirmed this chain, Secure Boot
-# on: firmware to EFI/debian/shimx64.efi to
-# EFI/systemd/systemd-bootx64.efi, no GRUB package.
-# TODO: initramfs-tools against dracut is still open.
-# This draft keeps Debian's default, initramfs-tools,
-# with cryptsetup-initramfs for the LUKS unlock.
-# Unlocking LUKS by TPM would force dracut, because
-# initramfs-tools does not understand tpm2-device.
-# Fetch the package lists inside the chroot.
-# mmdebstrap cleans /var/lib/apt/lists when it
-# finishes, so without this the apt below knows no
-# package at all.
+# Packages, part one: bootloader before kernel, so the
+# systemd-boot hooks copy kernel and initrd to the ESP
+# and write the loader entry. No GRUB: the integration
+# is a no-op while GRUB is installed.
+# TODO: initramfs-tools vs dracut (TPM unlock) is open.
+# apt-get update first: mmdebstrap cleans the lists.
 chroot "$MOUNTPOINT" apt-get update
 
-# Timezone, locale and keyboard the Debian way: answer
-# the debconf questions before the packages arrive, and
-# their own configuration writes /etc/timezone,
-# /etc/localtime, /etc/locale.gen, /etc/default/locale
-# and /etc/default/keyboard, with /etc/vconsole.conf as
-# a symlink to the keyboard file. No hand-written
-# copies to drift from what dpkg-reconfigure would do.
-# The installer does not offer US international; the
-# intl variant here is the whole point of preseeding.
+# Preseed timezone, locale, keyboard (pc86, intl --
+# the installer does not offer US international) and
+# automatic updates, before the packages arrive.
 chroot "$MOUNTPOINT" debconf-set-selections <<EOF
 tzdata tzdata/Areas select ${TIMEZONE%%/*}
 tzdata tzdata/Zones/${TIMEZONE%%/*} select ${TIMEZONE#*/}
@@ -339,10 +237,7 @@ keyboard-configuration keyboard-configuration/xkb-keymap select us(intl)
 unattended-upgrades unattended-upgrades/enable_auto_updates boolean true
 EOF
 
-# The standard set first in the list: this is the
-# installer's "standard system utilities", and it is
-# where locales and tzdata arrive, already preseeded.
-chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
+chroot "$MOUNTPOINT" apt-get install -y \
     '~pstandard' \
     systemd-boot \
     shim-signed \
@@ -355,37 +250,24 @@ chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     dosfstools \
     sudo \
     network-manager \
-    systemd-timesyncd \
-    locales \
-    tzdata \
     console-setup \
     keyboard-configuration \
     vim \
-    nano \
     unattended-upgrades
 
-# Machine id before the kernel: kernel-install names
-# the entry directory on the ESP after it. It can
-# only run now, because the minbase bootstrap has no
-# systemd yet.
+# Machine id before the kernel (names the ESP entry
+# directory). Only now: minbase has no systemd.
 chroot "$MOUNTPOINT" systemd-machine-id-setup
 
-# Packages, part two: kernel, microcode and firmware.
-# amd64-microcode comes from non-free-firmware.
-# The NVIDIA driver is not here: it belongs to a later
-# setup script, like the desktop (Umbriel, Noctalia,
-# greetd) and Plymouth.
-chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
+# Packages, part two: kernel, microcode, firmware.
+# NVIDIA and desktop belong to a later setup script.
+chroot "$MOUNTPOINT" apt-get install -y \
     linux-image-amd64 \
     amd64-microcode \
     firmware-linux
 
-# Automatic updates for everything Debian publishes,
-# not only security: the package default covers the
-# security suite alone, so widen the origin pattern
-# to the whole Debian archive -- trixie, trixie-updates
-# and trixie-security. No automatic reboot: a new
-# kernel is installed and waits for a manual restart.
+# Automatic updates for the whole Debian archive, not
+# only security. No automatic reboot.
 cat > "$MOUNTPOINT/etc/apt/apt.conf.d/52unattended-upgrades-local" <<'EOF'
 Unattended-Upgrade::Origins-Pattern {
     "origin=Debian";
@@ -393,18 +275,14 @@ Unattended-Upgrade::Origins-Pattern {
 Unattended-Upgrade::Automatic-Reboot "false";
 EOF
 
-# Create the user the Debian way, with adduser, in the
-# sudo group. Root stays locked: administration is
-# sudo from this account.
+# User in the sudo group; root stays locked
 chroot "$MOUNTPOINT" adduser --disabled-password --gecos "$FULLNAME" "$USERNAME"
 echo "$USERNAME:$USER_PASSWORD" | chroot "$MOUNTPOINT" chpasswd
 chroot "$MOUNTPOINT" adduser "$USERNAME" sudo
 chroot "$MOUNTPOINT" passwd -l root
 
-# Periodic Btrfs scrub, the Debian way: the
-# btrfsmaintenance package, not the btrfs-scrub@
-# template units from Arch, which Debian does not
-# ship. Point it at the root filesystem.
+# Periodic scrub via btrfsmaintenance (Debian has no
+# btrfs-scrub@ template units), on the root filesystem.
 sed -i 's|^BTRFS_SCRUB_MOUNTPOINTS=.*|BTRFS_SCRUB_MOUNTPOINTS="/"|' "$MOUNTPOINT/etc/default/btrfsmaintenance"
 
 # systemd services
@@ -417,28 +295,18 @@ SYSTEMD_SERVICES=(
 
 systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
 
-# Remove the "Linux Boot Manager" EFI entry. The
-# package's first install creates it pointing straight
-# at systemd-boot, which Secure Boot refuses; the
-# entry that boots is "Debian", pointing at the shim.
-# Deleting it once is enough: the update service
-# already runs bootctl with --no-variables, so it
-# does not come back at boot. A package update may
-# recreate it; deleting it again is one command.
+# Remove the "Linux Boot Manager" EFI entry: it points
+# straight at systemd-boot, which Secure Boot refuses.
+# The entry that boots is "Debian", via the shim.
 for ENTRY in $(chroot "$MOUNTPOINT" efibootmgr | awk '/Linux Boot Manager/ { print substr($1, 5, 4) }'); do
     chroot "$MOUNTPOINT" efibootmgr -q -b "$ENTRY" -B
 done
 
-# Show what the bootloader install actually produced,
-# before unmounting. On the first VM run of this draft,
-# this output is the checklist: shim and systemd-boot
-# binaries on the ESP, a loader entry for the kernel,
-# and the kernel and initrd copies beside it.
+# Final check: bootloader, timezone, locales, keyboard
 chroot "$MOUNTPOINT" bootctl status || true
 ls -R "$MOUNTPOINT/boot/EFI" "$MOUNTPOINT/boot/loader" || true
 cat "$MOUNTPOINT/boot/loader/loader.conf" || true
 
-# Same for timezone, locales and keyboard.
 chroot "$MOUNTPOINT" readlink /etc/localtime || true
 chroot "$MOUNTPOINT" locale -a || true
 cat "$MOUNTPOINT/etc/default/locale" "$MOUNTPOINT/etc/default/keyboard" || true
@@ -446,11 +314,8 @@ cat "$MOUNTPOINT/etc/default/locale" "$MOUNTPOINT/etc/default/keyboard" || true
 # Unmount everything and close the LUKS device
 umount -R "$MOUNTPOINT"
 
-# Closing can find the device busy for a while after
-# the unmount, with nothing mounted and no process
-# holding it. Give it a few seconds, then defer the
-# close to whenever the last reference drops instead
-# of failing a finished install.
+# Close can find the device busy after unmount, with
+# nothing holding it: retry, then defer the close.
 sync
 udevadm settle
 for attempt in 1 2 3 4 5; do
@@ -459,4 +324,3 @@ for attempt in 1 2 3 4 5; do
 done
 cryptsetup status "$LUKS_NAME" >/dev/null 2>&1 && cryptsetup close --deferred "$LUKS_NAME"
 
-exit 0
