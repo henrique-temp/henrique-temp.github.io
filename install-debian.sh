@@ -300,8 +300,11 @@ chroot "$MOUNTPOINT" systemd-machine-id-setup
 # with cryptsetup-initramfs for the LUKS unlock.
 # Unlocking LUKS by TPM would force dracut, because
 # initramfs-tools does not understand tpm2-device.
-# No apt-get update here: mmdebstrap just fetched the
-# package lists from these same sources.
+# Fetch the package lists inside the chroot.
+# mmdebstrap cleans /var/lib/apt/lists when it
+# finishes, so without this the apt below knows no
+# package at all.
+chroot "$MOUNTPOINT" apt-get update
 
 # Timezone, locale and keyboard the Debian way: answer
 # the debconf questions before the packages arrive, and
