@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>debian-scripts — Debian, my way</title>
+<meta name="description" content="The script I use to install Debian 13 my way: Btrfs with subvolumes, LUKS, systemd-boot with the signed shim chain and automatic updates.">
+<style>
+:root {
+    --paper: #f7f2ea;
+    --paper-2: #fffdf8;
+    --ink: #21181c;
+    --muted: #6f5f66;
+    --line: #e3d5d9;
+    --red: #d70a53;
+    --red-dark: #a8003f;
+    --red-soft: rgba(215, 10, 83, .08);
+    --term: #1a1116;
+    --term-text: #f3e8ec;
+    --amber: #9a6700;
+    --amber-soft: rgba(210, 153, 34, .12);
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --paper: #171114;
+        --paper-2: #20161b;
+        --ink: #f1e6ea;
+        --muted: #b8a3ab;
+        --line: #3a2930;
+        --red-soft: rgba(215, 10, 83, .16);
+        --term: #0d090c;
+        --amber: #e3b341;
+    }
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.65;
+}
+.portal-bar {
+    background: #ffffff;
+    border-bottom: 1px solid #d8dee4;
+    padding: .45rem 1.25rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+}
+.portal-bar .home {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-weight: 900;
+    font-size: 1.05rem;
+    color: #000000;
+    letter-spacing: -.02em;
+}
+.portal-bar nav { display: flex; gap: 1rem; font-size: .85rem; }
+.portal-bar nav span { color: #444444; cursor: pointer; }
+.portal-bar nav span:hover { color: #000000; text-decoration: underline; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 0 1.25rem 4.5rem; }
+header {
+    position: relative;
+    padding: 5rem 0 3rem;
+    overflow: hidden;
+}
+.spiral {
+    position: absolute;
+    right: -90px;
+    top: 1.5rem;
+    width: 340px;
+    height: 340px;
+    opacity: .16;
+    pointer-events: none;
+}
+.kicker {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: .82rem;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--red);
+    margin: 0 0 1rem;
+}
+h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(3rem, 9vw, 5.4rem);
+    line-height: .98;
+    letter-spacing: -.035em;
+    font-weight: 700;
+    margin: 0;
+    max-width: 12ch;
+}
+h1 em { color: var(--red); font-style: italic; }
+.tagline {
+    color: var(--muted);
+    font-size: 1.18rem;
+    max-width: 600px;
+    margin: 1.6rem 0 0;
+}
+.specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-top: 2rem;
+}
+.spec {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: .8rem;
+    border: 1px solid var(--line);
+    background: var(--paper-2);
+    border-radius: 999px;
+    padding: .28rem .8rem;
+}
+.spec strong { color: var(--red); font-weight: 700; }
+section { margin-top: 3.5rem; }
+h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.9rem;
+    letter-spacing: -.02em;
+    margin: 0 0 .9rem;
+}
+p { margin: .75rem 0; max-width: 68ch; }
+.muted { color: var(--muted); }
+a { color: var(--red); text-decoration: none; }
+a:hover { text-decoration: underline; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; }
+.warn {
+    border-left: 4px solid var(--red);
+    background: var(--red-soft);
+    padding: .9rem 1.15rem;
+    margin: 1.4rem 0;
+    max-width: 68ch;
+}
+.warn strong { color: var(--red-dark); }
+@media (prefers-color-scheme: dark) { .warn strong { color: #ff5c93; } }
+.steps { margin-top: 1rem; }
+.step-block {
+    position: relative;
+    border-left: 2px solid var(--line);
+    padding: 0 0 2.4rem 2.6rem;
+}
+.step-block:last-child { padding-bottom: .5rem; }
+.step-num {
+    position: absolute;
+    left: -1.05rem;
+    top: -.15rem;
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: var(--red);
+    color: #ffffff;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.step-block h3 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.45rem;
+    margin: 0 0 .5rem;
+    letter-spacing: -.015em;
+}
+.term {
+    background: var(--term);
+    border-radius: 12px;
+    margin: 1rem 0;
+    overflow: hidden;
+    max-width: 760px;
+}
+.term-bar {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .55rem .9rem;
+    border-bottom: 1px solid rgba(255,255,255,.12);
+}
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.r { background: #f85149; } .dot.y { background: #d29922; } .dot.g { background: #3fb950; }
+.term-title { margin-left: .5rem; font-size: .8rem; color: #c9aeb8; font-family: ui-monospace, Consolas, monospace; }
+.copy {
+    margin-left: auto;
+    background: none;
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 7px;
+    color: #e8d5dc;
+    font-size: .78rem;
+    padding: .15rem .6rem;
+    cursor: pointer;
+}
+.copy:hover { border-color: var(--red); color: #ffffff; }
+.term pre {
+    margin: 0;
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    color: var(--term-text);
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+    font-size: .9rem;
+    line-height: 1.55;
+}
+.files { border-top: 1px solid var(--line); max-width: 760px; }
+.file-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1.5rem;
+    padding: .85rem .2rem;
+    border-bottom: 1px solid var(--line);
+}
+.file-row a { font-family: ui-monospace, Consolas, monospace; font-size: .95rem; white-space: nowrap; }
+.file-row span { color: var(--muted); font-size: .92rem; text-align: right; }
+footer {
+    margin-top: 4.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .9rem;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+footer .mono { font-family: ui-monospace, Consolas, monospace; }
+@media (max-width: 640px) {
+    header { padding-top: 3.5rem; }
+    .spiral { width: 220px; height: 220px; right: -70px; }
+    .step-block { padding-left: 2.2rem; }
+    .file-row { flex-direction: column; gap: .15rem; }
+    .file-row span { text-align: left; }
+}
+</style>
+</head>
+<body>
+<div class="portal-bar">
+    <span class="home">picanco.dev</span>
+    <nav><span>next</span></nav>
+</div>
+<main style="max-width:44rem;margin:2rem auto;padding:0 1.25rem">
+<h1>debian-scripts — next</h1>
+<p>Test version: standard bootstrap in one pass, preseed through the mmdebstrap essential hook, recommends declared, policy-rc.d during the install. Not yet proven in the VM.</p>
+<ul>
+<li><a href="debian-scripts.tar.gz">debian-scripts.tar.gz</a> — everything, in a folder</li>
+<li><a href="install-debian.sh">install-debian.sh</a></li>
+<li><a href="preseed.txt">preseed.txt</a></li>
+<li><a href="system.conf">system.conf</a></li>
+<li><a href="disk.conf">disk.conf</a></li>
+<li><a href="debian.sources">debian.sources</a></li>
+</ul>
+<p><a href="../">Back to the current version</a></p>
+</main>
+</body>
+</html>
