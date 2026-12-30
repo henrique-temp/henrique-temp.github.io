@@ -342,6 +342,15 @@ EOF
 # locale does not exist.
 chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure locales tzdata
 
+# And make sure, in the open: generate both locales,
+# set the default and point localtime at the zone.
+# The preseed alone left the timezone on Etc/UTC and
+# the warnings coming, in the first VM run.
+chroot "$MOUNTPOINT" locale-gen "$LOCALE" en_US.UTF-8
+chroot "$MOUNTPOINT" update-locale "LANG=$LOCALE"
+ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$MOUNTPOINT/etc/localtime"
+echo "$TIMEZONE" > "$MOUNTPOINT/etc/timezone"
+
 chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     systemd-boot \
     shim-signed \
