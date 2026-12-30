@@ -442,6 +442,18 @@ cat "$MOUNTPOINT/boot/loader/loader.conf" || true
 
 # Unmount everything and close the LUKS device
 umount -R "$MOUNTPOINT"
-cryptsetup close "$LUKS_NAME"
+
+# Closing can find the device busy for a while after
+# the unmount, with nothing mounted and no process
+# holding it. Give it a few seconds, then defer the
+# close to whenever the last reference drops instead
+# of failing a finished install.
+sync
+udevadm settle
+for attempt in 1 2 3 4 5; do
+    cryptsetup close "$LUKS_NAME" && break
+    sleep 2
+done
+cryptsetup status "$LUKS_NAME" >/dev/null 2>&1 && cryptsetup close --deferred "$LUKS_NAME"
 
 exit 0
