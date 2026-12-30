@@ -79,6 +79,12 @@ LIVE_PACKAGES=(
     ca-certificates
 )
 
+# Drop the live medium itself as an apt source. It
+# only makes apt complain that its Version value
+# changed from '13' to "'13'", and everything needed
+# comes from the network anyway.
+grep -rl '/run/live/medium' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null | xargs -r sed -i '\|/run/live/medium|d'
+
 apt-get update
 apt-get install -y "${LIVE_PACKAGES[@]}"
 
@@ -327,6 +333,15 @@ keyboard-configuration keyboard-configuration/xkb-keymap select us(intl)
 unattended-upgrades unattended-upgrades/enable_auto_updates boolean true
 EOF
 
+# locales and tzdata already arrive with the standard
+# variant, before the preseeding above, so answering
+# the questions is not enough: reconfigure them so
+# the answers take effect -- locales generated,
+# /etc/default/locale and /etc/localtime written.
+# Without this, every later command warns that the
+# locale does not exist.
+chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure locales tzdata
+
 chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     systemd-boot \
     shim-signed \
@@ -335,6 +350,7 @@ chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     cryptsetup \
     cryptsetup-initramfs \
     btrfs-progs \
+    btrfsmaintenance \
     dosfstools \
     sudo \
     network-manager \
@@ -378,9 +394,15 @@ echo "$USERNAME:$USER_PASSWORD" | chroot "$MOUNTPOINT" chpasswd
 chroot "$MOUNTPOINT" adduser "$USERNAME" sudo
 chroot "$MOUNTPOINT" passwd -l root
 
+# Periodic Btrfs scrub, the Debian way: the
+# btrfsmaintenance package, not the btrfs-scrub@
+# template units from Arch, which Debian does not
+# ship. Point it at the root filesystem.
+sed -i 's|^BTRFS_SCRUB_MOUNTPOINTS=.*|BTRFS_SCRUB_MOUNTPOINTS="/"|' "$MOUNTPOINT/etc/default/btrfsmaintenance"
+
 # systemd services
 SYSTEMD_SERVICES=(
-    btrfs-scrub@-.timer
+    btrfs-scrub.timer
     systemd-timesyncd.service
     NetworkManager.service
     systemd-boot-update.service
