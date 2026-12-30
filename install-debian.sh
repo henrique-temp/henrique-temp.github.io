@@ -214,6 +214,7 @@ cp --dereference /etc/resolv.conf "$MOUNTPOINT/etc/resolv.conf"
 chroot() {
     unshare --fork --pid command chroot "$@"
 }
+
 mount --bind /dev "$MOUNTPOINT/dev"
 mount --bind /dev/pts "$MOUNTPOINT/dev/pts"
 mount -t proc proc "$MOUNTPOINT/proc"
