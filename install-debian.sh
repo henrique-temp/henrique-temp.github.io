@@ -207,6 +207,10 @@ cp --dereference /etc/resolv.conf "$MOUNTPOINT/etc/resolv.conf"
 
 # Bind mounts for the chroot, efivars included: the
 # systemd-boot package writes its EFI entry on install.
+# Every chroot below runs under unshare --fork --pid,
+# like arch-chroot: a PID namespace whose init exit
+# kills any daemon started inside, so nothing survives
+# holding the LUKS device busy at the end.
 mount --bind /dev "$MOUNTPOINT/dev"
 mount --bind /dev/pts "$MOUNTPOINT/dev/pts"
 mount -t proc proc "$MOUNTPOINT/proc"
@@ -220,12 +224,12 @@ mount --bind /run "$MOUNTPOINT/run"
 # is a no-op while GRUB is installed.
 # TODO: initramfs-tools vs dracut (TPM unlock) is open.
 # apt-get update first: mmdebstrap cleans the lists.
-chroot "$MOUNTPOINT" apt-get update
+unshare --fork --pid chroot "$MOUNTPOINT" apt-get update
 
 # Preseed timezone, locale, keyboard (pc86, intl --
 # the installer does not offer US international) and
 # automatic updates, before the packages arrive.
-chroot "$MOUNTPOINT" debconf-set-selections <<EOF
+unshare --fork --pid chroot "$MOUNTPOINT" debconf-set-selections <<EOF
 tzdata tzdata/Areas select ${TIMEZONE%%/*}
 tzdata tzdata/Zones/${TIMEZONE%%/*} select ${TIMEZONE#*/}
 locales locales/locales_to_be_generated multiselect $LOCALE UTF-8, en_US.UTF-8 UTF-8
@@ -237,7 +241,7 @@ keyboard-configuration keyboard-configuration/xkb-keymap select us(intl)
 unattended-upgrades unattended-upgrades/enable_auto_updates boolean true
 EOF
 
-chroot "$MOUNTPOINT" apt-get install -y \
+unshare --fork --pid chroot "$MOUNTPOINT" apt-get install -y \
     '~pstandard' \
     systemd-boot \
     shim-signed \
@@ -257,11 +261,11 @@ chroot "$MOUNTPOINT" apt-get install -y \
 
 # Machine id before the kernel (names the ESP entry
 # directory). Only now: minbase has no systemd.
-chroot "$MOUNTPOINT" systemd-machine-id-setup
+unshare --fork --pid chroot "$MOUNTPOINT" systemd-machine-id-setup
 
 # Packages, part two: kernel, microcode, firmware.
 # NVIDIA and desktop belong to a later setup script.
-chroot "$MOUNTPOINT" apt-get install -y \
+unshare --fork --pid chroot "$MOUNTPOINT" apt-get install -y \
     linux-image-amd64 \
     amd64-microcode \
     firmware-linux
@@ -276,10 +280,10 @@ Unattended-Upgrade::Automatic-Reboot "false";
 EOF
 
 # User in the sudo group; root stays locked
-chroot "$MOUNTPOINT" adduser --disabled-password --gecos "$FULLNAME" "$USERNAME"
-echo "$USERNAME:$USER_PASSWORD" | chroot "$MOUNTPOINT" chpasswd
-chroot "$MOUNTPOINT" adduser "$USERNAME" sudo
-chroot "$MOUNTPOINT" passwd -l root
+unshare --fork --pid chroot "$MOUNTPOINT" adduser --disabled-password --gecos "$FULLNAME" "$USERNAME"
+echo "$USERNAME:$USER_PASSWORD" | unshare --fork --pid chroot "$MOUNTPOINT" chpasswd
+unshare --fork --pid chroot "$MOUNTPOINT" adduser "$USERNAME" sudo
+unshare --fork --pid chroot "$MOUNTPOINT" passwd -l root
 
 # Periodic scrub via btrfsmaintenance (Debian has no
 # btrfs-scrub@ template units), on the root filesystem.
@@ -298,21 +302,19 @@ systemctl --root="$MOUNTPOINT" enable "${SYSTEMD_SERVICES[@]}"
 # Remove the "Linux Boot Manager" EFI entry: it points
 # straight at systemd-boot, which Secure Boot refuses.
 # The entry that boots is "Debian", via the shim.
-for ENTRY in $(chroot "$MOUNTPOINT" efibootmgr | awk '/Linux Boot Manager/ { print substr($1, 5, 4) }'); do
-    chroot "$MOUNTPOINT" efibootmgr -q -b "$ENTRY" -B
+for ENTRY in $(unshare --fork --pid chroot "$MOUNTPOINT" efibootmgr | awk '/Linux Boot Manager/ { print substr($1, 5, 4) }'); do
+    unshare --fork --pid chroot "$MOUNTPOINT" efibootmgr -q -b "$ENTRY" -B
 done
 
 # Final check: bootloader, timezone, locales, keyboard
-chroot "$MOUNTPOINT" bootctl status || true
+unshare --fork --pid chroot "$MOUNTPOINT" bootctl status || true
 ls -R "$MOUNTPOINT/boot/EFI" "$MOUNTPOINT/boot/loader" || true
 cat "$MOUNTPOINT/boot/loader/loader.conf" || true
 
-chroot "$MOUNTPOINT" readlink /etc/localtime || true
-chroot "$MOUNTPOINT" locale -a || true
+unshare --fork --pid chroot "$MOUNTPOINT" readlink /etc/localtime || true
+unshare --fork --pid chroot "$MOUNTPOINT" locale -a || true
 cat "$MOUNTPOINT/etc/default/locale" "$MOUNTPOINT/etc/default/keyboard" || true
 
-# Unmount. No cryptsetup close: daemons started inside
-# the chroot can keep the device busy in their mount
-# namespace, and closing is pointless anyway -- the
-# next step is rebooting into the installed system.
+# Unmount everything and close the LUKS device
 umount -R "$MOUNTPOINT"
+cryptsetup close "$LUKS_NAME"
