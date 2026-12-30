@@ -311,16 +311,8 @@ chroot "$MOUNTPOINT" readlink /etc/localtime || true
 chroot "$MOUNTPOINT" locale -a || true
 cat "$MOUNTPOINT/etc/default/locale" "$MOUNTPOINT/etc/default/keyboard" || true
 
-# Unmount everything and close the LUKS device
+# Unmount. No cryptsetup close: daemons started inside
+# the chroot can keep the device busy in their mount
+# namespace, and closing is pointless anyway -- the
+# next step is rebooting into the installed system.
 umount -R "$MOUNTPOINT"
-
-# Close can find the device busy after unmount, with
-# nothing holding it: retry, then defer the close.
-sync
-udevadm settle
-for attempt in 1 2 3 4 5; do
-    cryptsetup close "$LUKS_NAME" && break
-    sleep 2
-done
-cryptsetup status "$LUKS_NAME" >/dev/null 2>&1 && cryptsetup close --deferred "$LUKS_NAME"
-
