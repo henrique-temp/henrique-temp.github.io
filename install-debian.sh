@@ -75,6 +75,7 @@ LIVE_PACKAGES=(
     dosfstools
     gdisk
     ntfs-3g
+    systemd-timesyncd
     ca-certificates
 )
 
@@ -82,10 +83,10 @@ apt-get update
 apt-get install -y "${LIVE_PACKAGES[@]}"
 
 # Sync the clock. A wrong clock breaks package
-# signatures. The live system may have no NTP service
-# to enable, so a failure here does not stop the
-# install: the installed system runs systemd-timesyncd.
-timedatectl set-ntp true || true
+# signatures. The live image ships no NTP service,
+# which is why systemd-timesyncd is installed above:
+# without it, timedatectl answers "NTP not supported".
+timedatectl set-ntp true
 
 # Partitioning
 # Show the disk that is about to be erased.
