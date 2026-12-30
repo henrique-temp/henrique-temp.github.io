@@ -219,7 +219,7 @@ mount --bind /etc/resolv.conf "$MOUNTPOINT/etc/resolv.conf"
 # kills any daemon started inside, so nothing survives
 # holding the LUKS device busy at the end.
 chroot() {
-    unshare --fork --pid command chroot "$@"
+    unshare --fork --pid chroot "$@"
 }
 
 mount --bind /dev "$MOUNTPOINT/dev"
