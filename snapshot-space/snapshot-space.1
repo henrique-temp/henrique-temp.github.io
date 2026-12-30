@@ -1,0 +1,11 @@
+.TH SNAPSHOT-SPACE 1 "December 2026" "snapshot-space" "User Commands"
+.SH NAME
+snapshot-space \- what the snapshots hold
+.SH SYNOPSIS
+.B snapshot-space
+.SH DESCRIPTION
+.B snapshot-space
+reports root and ESP usage, every snapshot with its pinned state, and exclusive space per snapshot when Btrfs quotas are on. Snapper cleans up by age and count, not by space; this is the space view.
+.SH SEE ALSO
+.BR snapshot-entries (1),
+.BR snapper (8)

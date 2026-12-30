@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+
+# esp-backup: copy the ESP, restore the ESP.
+#
+# The ESP holds the UKIs, loader.conf, boot entries and
+# signed snapshot addons: the half of the boot that lives
+# outside Btrfs. Snapshots themselves stay in @.snapshots
+# and are not part of this backup.
+#
+#   esp-backup [directory]   write esp-YYYY-MM-DD.tar.gz
+#   esp-backup restore FILE  unpack FILE over the ESP
+#   esp-backup --help
+
+set -euo pipefail
+
+# The ESP is wherever bootctl says, /boot or /efi or /boot/efi;
+# ESP_BACKUP_ESP overrides.
+ESP=${ESP_BACKUP_ESP:-$(bootctl --print-esp-path 2>/dev/null || echo /boot)}
+
+usage() {
+    cat <<USAGE
+esp-backup - copy the ESP, restore the ESP
+
+Usage:
+  esp-backup [directory]   write esp-YYYY-MM-DD.tar.gz there
+  esp-backup restore FILE  unpack FILE over the ESP
+  esp-backup --help        this help
+
+Covers UKIs, loader.conf, boot entries and signed snapshot
+addons. Snapshots themselves live in Btrfs, not here.
+See esp-backup(1).
+USAGE
+}
+
+case "${1:-backup}" in
+    -h|--help|help)
+        usage
+        ;;
+    restore)
+        if [[ "$EUID" != "0" ]]; then
+            echo "esp-backup: restore needs root" >&2
+            exit 1
+        fi
+        file=${2:-}
+        test -f "$file"
+        # Validate the archive before touching the ESP, and
+        # never delete anything: restore only overwrites what
+        # the backup manages, Microsoft included only on ask.
+        tar -tzf "$file" > /dev/null
+        if ! mountpoint -q "$ESP"; then
+            echo "esp-backup: $ESP is not a mount point; refusing" >&2
+            exit 1
+        fi
+        # Windows boot files are skipped unless asked: a
+        # restore must not roll back another system.
+        if [[ "${3:-}" == "--with-windows" ]]; then
+            tar -xzf "$file" -C "$ESP"
+        else
+            tar -xzf "$file" -C "$ESP" --exclude='./EFI/Microsoft' \
+                --exclude='EFI/Microsoft'
+        fi
+        echo "Restored $file over $ESP."
+        if command -v snapshot-entries > /dev/null; then
+            echo "Run snapshot-entries sync to reconcile snapshot entries."
+        fi
+        ;;
+    *)
+        dir=${1:-.}
+        mkdir -p "$dir"
+        file="$dir/esp-$(date '+%Y-%m-%d-%H%M%S').tar.gz"
+        sudo tar -czf "$file" -C "$ESP" .
+        echo "$file"
+        ;;
+esac
+
+exit 0

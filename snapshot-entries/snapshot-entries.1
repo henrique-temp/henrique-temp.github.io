@@ -1,0 +1,102 @@
+.TH SNAPSHOT-ENTRIES 1 "December 2026" "snapshot-entries" "User Commands"
+.SH NAME
+snapshot-entries \- systemd-boot entries for Snapper snapshots
+.SH SYNOPSIS
+.B snapshot-entries
+.RB [ sync | list | status | prune | pin | unpin ]
+.br
+.B snapshot-entries boot-once
+.I N
+.br
+.B snapshot-entries --help
+.SH DESCRIPTION
+.B snapshot-entries
+keeps one systemd-boot entry for each of the newest Snapper
+snapshots of the root subvolume. Every entry boots the same
+Unified Kernel Image; a signed kernel command line addon
+carries the
+.B rootflags
+of its snapshot, so an older root can be booted straight
+from the boot menu. Entries are titled with the snapshot
+number, date and origin.
+.PP
+Reconciliation is automatic: a systemd path unit watches
+.B /.snapshots
+and runs
+.BR sync
+whenever a snapshot is created or deleted. Addons are signed
+with the sbctl key when it exists; before the secure-boot
+setup creates it, they are left unsigned and signed on the
+first sync after enrollment.
+.SH COMMANDS
+.TP
+.B sync
+Reconcile the ESP with the snapshot list: build missing
+addons, sign them, rewrite entries and remove orphans.
+This is the default with no argument. Needs root.
+.TP
+.B list
+Show the snapshots that get entries, newest first, with
+the state of each entry.
+.TP
+.B status
+Diagnose the ESP mount, the UKI, addon signing, the path
+unit and the entry count.
+.TP
+.B prune
+Remove only entries and addons whose snapshot is gone.
+Needs root.
+.TP
+.BI boot-once " N"
+Boot snapshot
+.I N
+once, on the next boot only, through
+.BR "bootctl set-oneshot" .
+If that boot fails, the following one returns to normal.
+The definitive boot-once stays with Snapper. Needs root.
+.TP
+.B --help
+Print usage and exit.
+.SH CONFIGURATION
+Settings live in
+.BR /etc/snapshot-entries.conf ,
+created once by the setup and never overwritten:
+.TP
+.B KEEP
+How many of the newest snapshots get an entry. Default 5.
+.TP
+.B CONFIG
+Snapper config name. Default root.
+.TP
+.B ESP
+Where the EFI system partition is mounted. Default /boot.
+.TP
+.B UKI
+Path of the Unified Kernel Image inside the ESP.
+Default /EFI/arch/default.efi.
+.TP
+.B TITLE_PREFIX
+Start of every snapshot entry title. Default "Arch Linux".
+.SH FILES
+.TP
+.B /boot/loader/entries/arch-snapshot-N.conf
+The boot entry of snapshot N.
+.TP
+.B /boot/loader/snapshot-addons/snapshot-N.addon.efi
+Its signed command line addon.
+.TP
+.B /etc/snapshot-entries.conf
+Configuration.
+.SH LIMITS
+All entries boot the current kernel. A snapshot taken before
+a kernel update may boot without its matching modules; the
+entries are meant to undo package and configuration changes.
+Kernel boot-once remains a job for the fallback entry and
+the installation medium.
+.SH NOTES
+Snapshot numbers in the boot menu skip: snap-pac creates a pre/post pair for every pacman transaction, and only the pre snapshot gets an entry, because the post snapshot is the system after the transaction, which the main entry already boots. The post snapshot still exists in Snapper for undochange. Hidden snapshots also keep their pin without an entry.
+.SH SEE ALSO
+.BR snapper (8),
+.BR bootctl (1),
+.BR sbctl (8),
+.BR ukify (1)

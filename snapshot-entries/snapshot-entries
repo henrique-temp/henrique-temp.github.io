@@ -1,0 +1,404 @@
+#!/usr/bin/env bash
+
+# snapshot-entries: systemd-boot entries for Snapper snapshots.
+#
+# Every entry boots the same UKI; a signed cmdline addon
+# carries the rootflags of its snapshot, so an older root
+# can be booted straight from the boot menu.
+#
+#   snapshot-entries            sync (the default)
+#   snapshot-entries sync       reconcile entries with Snapper
+#   snapshot-entries list       snapshots and their entry state
+#   snapshot-entries status     diagnose ESP, UKI, addons, unit
+#   snapshot-entries prune      remove orphan entries only
+#   snapshot-entries boot-once N boot snapshot N once, next boot
+#   snapshot-entries pin N [--no-entry] [name]    keep snapshot N forever
+#   snapshot-entries unpin N         let cleanup take it again
+#
+# Settings live in /etc/snapshot-entries.conf.
+
+set -euo pipefail
+
+# Defaults, overridden by the config file
+KEEP=5
+CONFIG=root
+ESP=/boot
+UKI=/EFI/arch/default.efi
+TITLE_PREFIX="Arch Linux"
+
+if [[ -f /etc/snapshot-entries.conf ]]; then
+    source /etc/snapshot-entries.conf
+fi
+
+# Not /loader/addons: that folder is global and every
+# addon in it loads on every boot. These load only
+# through the extra line of their own entry.
+ADDONS="$ESP/loader/snapshot-addons"
+ENTRIES="$ESP/loader/entries"
+KEY=/var/lib/sbctl/keys/db/db.key
+
+usage() {
+    cat <<USAGE
+snapshot-entries - systemd-boot entries for Snapper snapshots
+
+Usage:
+  snapshot-entries [sync]       reconcile entries with Snapper (default)
+  snapshot-entries list         snapshots and their entry state
+  snapshot-entries status       diagnose ESP, UKI, addons and unit
+  snapshot-entries prune        remove orphan entries only
+  snapshot-entries boot-once N  boot snapshot N once, next boot only
+  snapshot-entries pin N [--no-entry] [name] keep snapshot N forever, named
+  snapshot-entries unpin N      let cleanup take snapshot N again
+  snapshot-entries --help       this help
+
+Every entry boots the same UKI; a signed cmdline addon carries
+the rootflags of its snapshot, so an older root can be booted
+straight from the boot menu. The newest snapshots get entries,
+titled with number, date and origin.
+
+Settings live in /etc/snapshot-entries.conf: KEEP, CONFIG,
+ESP, UKI and TITLE_PREFIX. sync, prune and boot-once need root.
+See snapshot-entries(1).
+USAGE
+}
+
+# The newest snapshots, newest first:
+# number, date and description, tab separated
+snapshots() {
+    # Read Snapper's own metadata files with grep and sed,
+    # no jq: /.snapshots/N/info.xml carries number, date
+    # and description for every snapshot.
+    local count=0 dir number date description pinned
+    for number in $(ls /.snapshots 2>/dev/null | sort -rn); do
+        dir="/.snapshots/$number"
+        [[ "$number" =~ ^[0-9]+$ ]] || continue
+        [[ -f "$dir/info.xml" ]] || continue
+        date=$(sed -n 's:.*<date>\(.*\)</date>.*:\1:p' "$dir/info.xml")
+        description=$(sed -n 's:.*<description>\(.*\)</description>.*:\1:p' "$dir/info.xml")
+        pinned=""
+        if tr '\n' ' ' < "$dir/info.xml" | grep -q '<key>pinned</key> *<value>yes</value>'; then
+            pinned="${description:-yes}"
+        fi
+        # A snap-pac pair gets one entry, for the pre snapshot:
+        # the post is the system after the transaction, which
+        # the main entry already boots.
+        if grep -q '<type>post</type>' "$dir/info.xml"; then
+            continue
+        fi
+        # A hidden snapshot keeps its pin but no boot entry:
+        # the fresh install is good to keep, not to boot daily.
+        if tr '\n' ' ' < "$dir/info.xml" | grep -q '<key>entry</key> *<value>no</value>'; then
+            continue
+        fi
+        # Pinned snapshots always get an entry, however old;
+        # the rest fill the newest KEEP places.
+        if [[ -n "$pinned" ]]; then
+            printf '%s\t%s\t%s\t%s\n' "$number" "$date" "$description" "$pinned"
+        elif [[ "$count" -lt "$KEEP" ]]; then
+            printf '%s\t%s\t%s\t%s\n' "$number" "$date" "$description" "$pinned"
+            count=$((count + 1))
+        fi
+    done
+}
+
+entry_file() {
+    echo "$ENTRIES/arch-snapshot-$1.conf"
+}
+
+addon_file() {
+    echo "$ADDONS/snapshot-$1.addon.efi"
+}
+
+# One writer at a time: the path unit, the enroll script
+# and a manual run never reconcile together
+lock() {
+    exec 9>/run/snapshot-entries.lock
+    flock 9
+}
+
+require_root() {
+    if [[ "$EUID" != "0" ]]; then
+        echo "snapshot-entries: run as root" >&2
+        exit 1
+    fi
+}
+
+sync_entries() {
+    require_root
+
+    # Never write entries pointing at a UKI that is not
+    # there: systemd-boot hides them and the menu is empty.
+    if [[ ! -f "$ESP$UKI" ]]; then
+        echo "snapshot-entries: $ESP$UKI does not exist, check UKI in /etc/snapshot-entries.conf" >&2
+        exit 1
+    fi
+
+    lock
+    mkdir -p "$ADDONS" "$ENTRIES"
+
+    # Addons used to live in the global folder, where they
+    # loaded on every boot. Remove any left behind there.
+    rm -f "$ESP"/loader/addons/snapshot-*.addon.efi
+
+    # Main entries, rewritten on every sync. The UKIs live
+    # outside /EFI/Linux, so nothing is auto-discovered and
+    # these two entries are the top of the menu.
+    cat > "$ENTRIES/arch.conf.tmp" <<ENTRY
+title    $TITLE_PREFIX
+sort-key arch-00
+uki      $UKI
+ENTRY
+    mv "$ENTRIES/arch.conf.tmp" "$ENTRIES/arch.conf"
+
+    cat > "$ENTRIES/arch-fallback.conf.tmp" <<ENTRY
+title    $TITLE_PREFIX
+version  Fallback
+sort-key arch-01
+uki      ${UKI%/*}/fallback.efi
+ENTRY
+    mv "$ENTRIES/arch-fallback.conf.tmp" "$ENTRIES/arch-fallback.conf"
+
+    local list created=0 removed=0 signed=0
+    list=$(snapshots)
+
+    while IFS=$'\t' read -r number date description pinned; do
+        [[ -n "$number" ]] || continue
+        local addon entry origin version sortkey
+        addon=$(addon_file "$number")
+        entry=$(entry_file "$number")
+
+        # Build the addon once; it never changes.
+        # Write beside the target and rename over it, so a
+        # power cut never leaves a truncated file in the menu.
+        if [[ ! -e "$addon" ]]; then
+            ukify build \
+                --cmdline="rootflags=subvol=@.snapshots/$number/snapshot" \
+                --output="$addon.tmp"
+            mv "$addon.tmp" "$addon"
+            created=$((created + 1))
+        fi
+
+        # Sign when the secure-boot keys already exist.
+        # Signing an already signed addon is harmless, so
+        # reconciling also repairs unsigned addons.
+        if [[ -f "$KEY" ]]; then
+            sbctl sign "$addon" > /dev/null
+            signed=$((signed + 1))
+        fi
+
+        # Predictable title, NixOS style: number, date and
+        # origin, all derived. The free description stays
+        # in Snapper, out of the boot menu.
+        case "$description" in
+            timeline)  origin=timeline ;;
+            pacman\ *) origin=pacman ;;
+            *)         origin=manual ;;
+        esac
+        if [[ -n "$pinned" ]]; then
+            version="Snapshot $number, ${date:0:16}, pinned: $pinned"
+        else
+            version="Snapshot $number, ${date:0:16}, $origin"
+        fi
+
+        # Snapshots group after the main entries,
+        # newest first
+        sortkey=$(printf 'arch-snapshot-%06d' $((999999 - number)))
+
+        # A pinned entry may point at a saved UKI matching
+        # its modules (arch-update does this); never let a
+        # sync overwrite that pointer.
+        entry_uki=$UKI
+        if [[ -n "$pinned" && -f "$entry" ]] && grep -q 'before-update' "$entry"; then
+            entry_uki=$(awk '$1 == "uki" {print $2}' "$entry")
+        fi
+        cat > "$entry.tmp" <<ENTRY
+title    $TITLE_PREFIX
+version  $version
+sort-key $sortkey
+uki      $entry_uki
+extra    /loader/snapshot-addons/snapshot-$number.addon.efi
+ENTRY
+        mv "$entry.tmp" "$entry"
+    done <<< "$list"
+
+    removed=$(prune_orphans "$list")
+
+    logger -t snapshot-entries \
+        "sync: $created addon(s) created, $signed signed, $removed orphan(s) removed"
+}
+
+# Remove entries and addons whose snapshot left the list.
+# Prints how many orphans were removed.
+prune_orphans() {
+    local list=$1 removed=0 entry number
+    for entry in "$ENTRIES"/arch-snapshot-*.conf; do
+        [[ -e "$entry" ]] || continue
+        number=${entry##*snapshot-}
+        number=${number%.conf}
+        if ! cut -f1 <<< "$list" | grep -qx "$number"; then
+            rm -f "$entry" "$(addon_file "$number")" \
+                "$ESP/EFI/arch/before-update-$number.efi"
+            removed=$((removed + 1))
+        fi
+    done
+    echo "$removed"
+}
+
+prune() {
+    require_root
+    lock
+    local removed
+    removed=$(prune_orphans "$(snapshots)")
+    echo "Removed $removed orphan entr(ies)."
+    logger -t snapshot-entries "prune: $removed orphan(s) removed"
+}
+
+list_entries() {
+    if [[ -d /.snapshots && ! -r /.snapshots ]]; then
+        echo "snapshots not checked (needs root): sudo snapshot-entries list" >&2
+        exit 0
+    fi
+    local number date description state
+    while IFS=$'\t' read -r number date description pinned; do
+        [[ -n "$number" ]] || continue
+        if [[ -e "$(entry_file "$number")" && -e "$(addon_file "$number")" ]]; then
+            state="entry ok"
+        else
+            state="no entry"
+        fi
+        printf '%-6s %s  %-40s %s\n' "$number" "$date" "$description" "$state"
+    done <<< "$(snapshots)"
+}
+
+status() {
+    echo "ESP:        $ESP ($(findmnt -no SOURCE "$ESP" 2>/dev/null || echo 'not mounted'))"
+    if [[ -e "$ESP$UKI" ]]; then
+        echo "UKI:        $UKI present"
+    else
+        echo "UKI:        $UKI MISSING"
+    fi
+    if [[ -f "$KEY" ]]; then
+        echo "Signing:    sbctl key present, addons are signed on sync"
+    else
+        echo "Signing:    no sbctl key yet, addons unsigned"
+    fi
+    echo "Path unit:  $(systemctl is-active snapshot-entries.path 2>/dev/null || true)"
+    local entries addons
+    entries=$(ls "$ENTRIES"/arch-snapshot-*.conf 2>/dev/null | wc -l)
+    addons=$(ls "$ADDONS"/snapshot-*.addon.efi 2>/dev/null | wc -l)
+    echo "Entries:    $entries entr(ies), $addons addon(s), keeping $KEEP snapshot(s)"
+}
+
+boot_once() {
+    require_root
+    local number=${1:-}
+    if [[ -z "$number" ]]; then
+        echo "usage: snapshot-entries boot-once N" >&2
+        exit 1
+    fi
+    if [[ ! -e "$(entry_file "$number")" ]]; then
+        echo "snapshot-entries: no entry for snapshot $number" >&2
+        exit 1
+    fi
+    # One boot only: if it fails, the next boot is normal again
+    bootctl set-oneshot "arch-snapshot-$number.conf"
+    echo "Next boot: snapshot $number. The boot after that returns to normal."
+    logger -t snapshot-entries "boot-once: snapshot $number set for next boot"
+}
+
+pin() {
+    require_root
+    local number=${1:-}
+    shift || true
+    local entry=yes
+    if [[ "${1:-}" == "--no-entry" ]]; then
+        entry=no
+        shift
+    fi
+    local name="$*"
+    if [[ -z "$number" ]]; then
+        echo "usage: snapshot-entries pin N [--no-entry] [name]" >&2
+        exit 1
+    fi
+    # No cleanup algorithm means Snapper never deletes it.
+    # The original algorithm is saved in userdata so unpin
+    # can hand back exactly what was there.
+    # Pinning twice must not overwrite the saved algorithm
+    # with the empty one the first pin set.
+    if tr '\n' ' ' < "/.snapshots/$number/info.xml" \
+        | grep -q '<key>pinned</key> *<value>yes</value>'; then
+        echo "snapshot $number is already pinned" >&2
+        exit 1
+    fi
+    local original
+    original=$(sed -n 's:.*<cleanup>\(.*\)</cleanup>.*:\1:p' \
+        "/.snapshots/$number/info.xml")
+    if [[ -n "$name" ]]; then
+        snapper --no-dbus -c "$CONFIG" modify --description "$name" \
+            --cleanup-algorithm "" \
+            --userdata "pinned=yes,cleanup=$original,entry=$entry" "$number"
+    else
+        snapper --no-dbus -c "$CONFIG" modify \
+            --cleanup-algorithm "" \
+            --userdata "pinned=yes,cleanup=$original,entry=$entry" "$number"
+    fi
+    sync_entries
+}
+
+unpin() {
+    require_root
+    local number=${1:-}
+    if [[ -z "$number" ]]; then
+        echo "usage: snapshot-entries unpin N" >&2
+        exit 1
+    fi
+    if ! tr '\n' ' ' < "/.snapshots/$number/info.xml" \
+        | grep -q '<key>pinned</key> *<value>yes</value>'; then
+        # Not pinned is not an error for callers cleaning up
+        # after a manual unpin: change nothing, succeed.
+        echo "snapshot $number is not pinned" >&2
+        exit 0
+    fi
+    local original
+    original=$(tr '\n' ' ' < "/.snapshots/$number/info.xml" \
+        | sed -n 's:.*<key>cleanup</key> *<value>\([^<]*\)</value>.*:\1:p')
+    snapper --no-dbus -c "$CONFIG" modify \
+        --cleanup-algorithm "$original" --userdata "pinned=no" "$number"
+    rm -f "$ESP/EFI/arch/before-update-$number.efi"
+    sync_entries
+}
+
+hide() {
+    require_root
+    local number=${1:-}
+    [[ -n "$number" ]] || { echo "usage: snapshot-entries hide N" >&2; exit 1; }
+    snapper --no-dbus -c "$CONFIG" modify --userdata "entry=no" "$number"
+    sync_entries
+}
+
+show() {
+    require_root
+    local number=${1:-}
+    [[ -n "$number" ]] || { echo "usage: snapshot-entries show N" >&2; exit 1; }
+    snapper --no-dbus -c "$CONFIG" modify --userdata "entry=yes" "$number"
+    sync_entries
+}
+
+case "${1:-sync}" in
+    sync)     sync_entries ;;
+    -h|--help|help) usage ;;
+    list)     list_entries ;;
+    status)   status ;;
+    prune)    prune ;;
+    boot-once|rollback) boot_once "${2:-}" ;;
+    pin)      shift; pin "$@" ;;
+    unpin)    unpin "${2:-}" ;;
+    hide)     hide "${2:-}" ;;
+    show)     show "${2:-}" ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac
+
+exit 0
