@@ -3,144 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>arch-scripts — Arch Linux, my way</title>
-<meta name="description" content="The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible.">
+<title>arch-scripts — Arch, for good</title>
+<meta name="description" content="Henrique's Arch Linux installation scripts: Btrfs subvolumes, LUKS, UKIs, systemd-boot, Secure Boot with TPM, snapshots and five small utilities.">
 <style>
 :root {
-    --bg: #0d1117;
-    --surface: #161b22;
-    --surface-2: #1c2129;
-    --border: #2a3038;
-    --text: #e6edf3;
-    --muted: #9aa7b4;
-    --accent: #1793d1;
-    --accent-soft: rgba(23, 147, 209, .14);
-    --green: #3fb950;
-    --amber: #d29922;
-    --radius: 14px;
-}
-@media (prefers-color-scheme: light) {
-    :root {
-        --bg: #f6f8fa;
-        --surface: #ffffff;
-        --surface-2: #eef1f4;
-        --border: #d8dee4;
-        --text: #1f2328;
-        --muted: #5b6672;
-        --accent-soft: rgba(23, 147, 209, .1);
-    }
+    --paper: #f3efe6;
+    --paper-2: #ebe4d6;
+    --ink: #101820;
+    --muted: #5d6874;
+    --navy: #06111f;
+    --navy-2: #0a1c31;
+    --blue: #1793d1;
+    --blue-dark: #006b9f;
+    --cyan: #72d6ff;
+    --amber: #b96d00;
+    --line: #c9c0ae;
+    --line-dark: rgba(114, 214, 255, .22);
+    --white: #ffffff;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
 body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    line-height: 1.65;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.62;
+    text-rendering: optimizeLegibility;
 }
-.wrap { max-width: 860px; margin: 0 auto; padding: 0 1.25rem 4rem; }
-header {
-    padding: 4.5rem 0 2.5rem;
-    text-align: center;
-}
-.logo {
-    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-    font-size: clamp(2.2rem, 7vw, 3.4rem);
-    font-weight: 700;
-    letter-spacing: -.03em;
-    margin: 0;
-}
-.logo .arch { color: var(--accent); }
-.tagline { color: var(--muted); font-size: 1.12rem; max-width: 620px; margin: 1rem auto 0; }
-.badges { margin-top: 1.5rem; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
-.badge {
-    font-size: .8rem;
-    font-family: ui-monospace, Consolas, monospace;
-    color: var(--accent);
-    background: var(--accent-soft);
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    padding: .2rem .75rem;
-}
-h2 {
-    font-size: 1.45rem;
-    letter-spacing: -.01em;
-    margin: 3rem 0 .75rem;
-    padding-bottom: .45rem;
-    border-bottom: 1px solid var(--border);
-}
-h2 .step { color: var(--accent); font-family: ui-monospace, Consolas, monospace; font-size: 1rem; margin-right: .5rem; }
-p { margin: .75rem 0; }
-.muted { color: var(--muted); }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .92em; }
-.term {
-    position: relative;
-    background: #010409;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    margin: 1rem 0;
-    overflow: hidden;
-}
-.term-bar {
-    display: flex;
-    align-items: center;
-    gap: .45rem;
-    padding: .55rem .9rem;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-}
-.dot { width: 11px; height: 11px; border-radius: 50%; }
-.dot.r { background: #f85149; } .dot.y { background: #d29922; } .dot.g { background: #3fb950; }
-.term-title { margin-left: .5rem; font-size: .8rem; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
-.copy {
-    margin-left: auto;
-    background: none;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    color: var(--muted);
-    font-size: .78rem;
-    padding: .15rem .6rem;
-    cursor: pointer;
-}
-.copy:hover { color: var(--text); border-color: var(--accent); }
-.term pre {
-    margin: 0;
-    padding: 1rem 1.1rem;
-    overflow-x: auto;
-    color: #e6edf3;
-    font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-    font-size: .9rem;
-    line-height: 1.55;
-}
-.term .c { color: #7d8590; }
-.term .p { color: var(--green); }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin: 1.25rem 0; }
-.card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 1.1rem 1.2rem;
-}
-.card h3 { margin: 0 0 .4rem; font-size: 1rem; font-family: ui-monospace, Consolas, monospace; }
-.card p { margin: 0; color: var(--muted); font-size: .94rem; }
-.card .tag { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); font-weight: 700; }
-ol.steps { padding-left: 1.4rem; }
-ol.steps li { margin: .55rem 0; }
-ol.steps li::marker { color: var(--accent); font-weight: 700; }
-.warn {
-    border: 1px solid var(--amber);
-    background: rgba(210, 153, 34, .08);
-    border-radius: var(--radius);
-    padding: .9rem 1.15rem;
-    margin: 1.25rem 0;
-}
-.warn strong { color: var(--amber); }
-table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .95rem; }
-th, td { text-align: left; padding: .55rem .7rem; border-bottom: 1px solid var(--border); }
-th { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
-footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .9rem; text-align: center; }
+::selection { background: var(--blue); color: white; }
+a { color: var(--blue-dark); text-underline-offset: .18em; }
+a:hover { color: var(--blue); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
+code { font-family: var(--mono); font-size: .92em; }
 .portal-bar {
     background: #ffffff;
     border-bottom: 1px solid #d8dee4;
@@ -148,6 +45,8 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
     display: flex;
     align-items: baseline;
     gap: 1.25rem;
+    position: relative;
+    z-index: 20;
 }
 .portal-bar .home {
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
@@ -159,6 +58,385 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 .portal-bar nav { display: flex; gap: 1rem; font-size: .85rem; }
 .portal-bar nav span { color: #444444; cursor: pointer; }
 .portal-bar nav span:hover { color: #000000; text-decoration: underline; }
+.hero {
+    position: relative;
+    overflow: hidden;
+    color: #eef8ff;
+    background:
+        linear-gradient(rgba(114,214,255,.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(114,214,255,.055) 1px, transparent 1px),
+        radial-gradient(circle at 82% 18%, rgba(23,147,209,.38), transparent 34rem),
+        linear-gradient(135deg, #04101e 0%, var(--navy-2) 58%, #071827 100%);
+    background-size: 44px 44px, 44px 44px, auto, auto;
+    border-bottom: 8px solid var(--blue);
+}
+.hero::after {
+    content: "ARCH";
+    position: absolute;
+    right: -.08em;
+    bottom: -.28em;
+    font: 900 clamp(9rem, 28vw, 27rem)/.78 var(--sans);
+    letter-spacing: -.09em;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(114,214,255,.16);
+    pointer-events: none;
+}
+.hero-inner {
+    position: relative;
+    z-index: 1;
+    width: min(1240px, calc(100% - 2.5rem));
+    margin: 0 auto;
+    padding: clamp(3.5rem, 8vw, 7.5rem) 0 clamp(3rem, 6vw, 5.5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(330px, .75fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    align-items: end;
+}
+.eyebrow {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    margin: 0 0 1.4rem;
+    color: var(--cyan);
+    font: 700 .78rem/1.3 var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+.eyebrow::before { content: ""; width: 3.2rem; height: 2px; background: var(--blue); }
+h1 {
+    margin: 0;
+    max-width: 8.5ch;
+    font-size: clamp(4.2rem, 11vw, 9.5rem);
+    line-height: .82;
+    letter-spacing: -.075em;
+    font-weight: 900;
+}
+h1 .blue { color: var(--blue); }
+.hero-statement {
+    max-width: 650px;
+    margin: 2rem 0 0;
+    font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+    line-height: 1.35;
+    letter-spacing: -.02em;
+}
+.hero-note { max-width: 620px; margin: 1rem 0 0; color: #b9c9d6; font-size: 1.02rem; }
+.hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .55rem;
+    margin-top: 2rem;
+    font-family: var(--mono);
+    font-size: .78rem;
+}
+.hero-meta span {
+    border: 1px solid var(--line-dark);
+    background: rgba(255,255,255,.045);
+    padding: .38rem .65rem;
+    border-radius: 999px;
+}
+.hero-panel {
+    border: 1px solid rgba(114,214,255,.34);
+    background: rgba(3, 12, 22, .78);
+    box-shadow: 18px 18px 0 rgba(23,147,209,.18);
+    backdrop-filter: blur(10px);
+}
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .8rem 1rem;
+    border-bottom: 1px solid var(--line-dark);
+    color: #9fc7dd;
+    font: 700 .72rem var(--mono);
+    letter-spacing: .13em;
+    text-transform: uppercase;
+}
+.panel-body { padding: 1.2rem; }
+.panel-body p { margin: 0 0 1rem; color: #c6d7e3; }
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--line-dark);
+    border-left: 1px solid var(--line-dark);
+    margin-top: 1.2rem;
+}
+.stat { padding: .85rem .7rem; border-right: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); }
+.stat strong { display: block; font-size: 1.55rem; line-height: 1; color: white; }
+.stat span { display: block; margin-top: .35rem; color: #8fb2c7; font: .68rem var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.subnav {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: rgba(243,239,230,.94);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+}
+.subnav-inner {
+    width: min(1240px, calc(100% - 2.5rem));
+    margin: 0 auto;
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+.subnav-inner::-webkit-scrollbar { display: none; }
+.subnav a {
+    flex: 0 0 auto;
+    padding: .85rem 0 .75rem;
+    color: var(--ink);
+    font: 700 .76rem var(--mono);
+    letter-spacing: .1em;
+    text-decoration: none;
+    text-transform: uppercase;
+    border-bottom: 3px solid transparent;
+}
+.subnav a:hover { color: var(--blue-dark); border-bottom-color: var(--blue); }
+main { width: min(1240px, calc(100% - 2.5rem)); margin: 0 auto; }
+.intro {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 760px);
+    gap: clamp(2rem, 6vw, 6rem);
+    padding: clamp(3rem, 7vw, 6rem) 0;
+    border-bottom: 1px solid var(--line);
+}
+.intro-label, .section-kicker {
+    color: var(--blue-dark);
+    font: 800 .75rem var(--mono);
+    letter-spacing: .16em;
+    text-transform: uppercase;
+}
+.intro p { margin: 0; font-size: clamp(1.35rem, 2.6vw, 2.15rem); line-height: 1.35; letter-spacing: -.025em; }
+.intro p + p { margin-top: 1.2rem; color: var(--muted); font-size: 1.05rem; letter-spacing: 0; line-height: 1.65; }
+section {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    padding: clamp(3.5rem, 7vw, 6.5rem) 0;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 4rem;
+}
+.section-head { align-self: start; position: sticky; top: 5rem; }
+.section-number {
+    display: block;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--blue);
+    font-size: clamp(4rem, 8vw, 7rem);
+    font-weight: 900;
+    line-height: .85;
+    letter-spacing: -.06em;
+}
+h2 {
+    margin: .8rem 0 0;
+    font-size: clamp(2rem, 4.5vw, 3.7rem);
+    line-height: .98;
+    letter-spacing: -.05em;
+}
+.section-lede { max-width: 760px; margin: 0 0 2rem; font-size: 1.12rem; color: #35414d; }
+p { margin: .8rem 0; }
+.muted { color: var(--muted); }
+.term {
+    position: relative;
+    overflow: hidden;
+    margin: 1.25rem 0;
+    background: #030b14;
+    color: #e8f5fd;
+    border: 1px solid #17344c;
+    box-shadow: 10px 10px 0 rgba(23,147,209,.16);
+}
+.term-bar {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    padding: .65rem .9rem;
+    background: #0a1c2e;
+    border-bottom: 1px solid #17344c;
+}
+.term-mark { width: .65rem; height: .65rem; background: var(--blue); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.term-title { color: #9fc7dd; font: 700 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+.copy {
+    margin-left: auto;
+    border: 1px solid #2b5878;
+    background: transparent;
+    color: #c8e9fa;
+    padding: .28rem .65rem;
+    font: 700 .72rem var(--mono);
+    cursor: pointer;
+}
+.copy:hover { background: var(--blue); color: white; border-color: var(--blue); }
+.term pre {
+    margin: 0;
+    padding: 1.15rem 1.25rem;
+    overflow-x: auto;
+    font: .92rem/1.65 var(--mono);
+}
+.term .p { color: var(--cyan); font-weight: 800; }
+.term .c { color: #7e9bb0; }
+.package-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1.5rem; }
+.package {
+    display: block;
+    min-height: 170px;
+    padding: 1.25rem;
+    background: var(--white);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    text-decoration: none;
+    transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.package:hover { transform: translateY(-4px); border-color: var(--blue); box-shadow: 8px 8px 0 rgba(23,147,209,.18); color: var(--ink); }
+.package small { color: var(--blue-dark); font: 800 .72rem var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.package strong { display: block; margin: .7rem 0 .45rem; font: 800 1.05rem var(--mono); overflow-wrap: anywhere; }
+.package span { color: var(--muted); font-size: .94rem; }
+.manifest { border-top: 2px solid var(--ink); }
+.manifest-row {
+    display: grid;
+    grid-template-columns: 170px minmax(230px, .8fr) minmax(0, 1.2fr);
+    gap: 1.5rem;
+    padding: 1.35rem 0;
+    border-bottom: 1px solid var(--line);
+    align-items: baseline;
+}
+.manifest-row.featured {
+    margin: 0 -1.25rem;
+    padding-right: 1.25rem;
+    padding-left: 1.25rem;
+    background: var(--navy);
+    color: #eaf6fd;
+    border-bottom-color: var(--navy);
+}
+.manifest-row.featured p { color: #b9cddb; }
+.manifest-row.featured a { color: var(--cyan); }
+.tag { color: var(--blue-dark); font: 800 .72rem var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.featured .tag { color: var(--cyan); }
+.manifest-row h3 { margin: 0; font: 800 1rem var(--mono); overflow-wrap: anywhere; }
+.manifest-row p { margin: 0; color: var(--muted); }
+.warn {
+    margin: 2rem 0 0;
+    padding: 1.25rem 1.4rem;
+    background: #fff4dc;
+    border-left: 8px solid var(--amber);
+    color: #4b3512;
+}
+.warn strong { color: #8a4d00; text-transform: uppercase; letter-spacing: .04em; }
+.timeline { margin: 2rem 0 0; padding: 0; list-style: none; counter-reset: timeline; border-top: 2px solid var(--ink); }
+.timeline li {
+    counter-increment: timeline;
+    position: relative;
+    display: grid;
+    grid-template-columns: 4rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1.15rem 0;
+    border-bottom: 1px solid var(--line);
+}
+.timeline li::before {
+    content: counter(timeline, decimal-leading-zero);
+    color: var(--blue);
+    font: 900 1.35rem var(--mono);
+}
+.timeline p { margin: 0; color: #3d4955; }
+.spec { border-top: 2px solid var(--ink); }
+.spec-row {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    gap: 2rem;
+    padding: 1.35rem 0;
+    border-bottom: 1px solid var(--line);
+}
+.spec-row h3 { margin: 0; font: 800 .82rem var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.spec-row p { margin: 0; color: #3d4955; }
+.checklist { margin: 0; padding: 0; list-style: none; counter-reset: checklist; }
+.checklist > li {
+    counter-increment: checklist;
+    position: relative;
+    padding: 1.2rem 0 1.2rem 4.5rem;
+    border-bottom: 1px solid var(--line);
+    color: #34414d;
+}
+.checklist > li::before {
+    content: counter(checklist, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 1.05rem;
+    width: 2.7rem;
+    height: 2.7rem;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--blue);
+    border-radius: 50%;
+    color: var(--blue-dark);
+    font: 800 .82rem var(--mono);
+    background: var(--paper);
+}
+.checklist .term { margin-bottom: .35rem; }
+.utility-list { border-top: 2px solid var(--ink); }
+.utility {
+    display: grid;
+    grid-template-columns: minmax(210px, .75fr) 110px minmax(0, 1.25fr) auto;
+    gap: 1.5rem;
+    align-items: baseline;
+    padding: 1.5rem 0;
+    border-bottom: 1px solid var(--line);
+}
+.utility h3 { margin: 0; font: 900 clamp(1.25rem, 2.6vw, 2rem)/1 var(--mono); letter-spacing: -.05em; }
+.version { color: var(--blue-dark); font: 800 .85rem var(--mono); }
+.utility p { margin: 0; color: var(--muted); }
+.download {
+    display: inline-block;
+    padding: .55rem .8rem;
+    border: 1px solid var(--ink);
+    color: var(--ink);
+    font: 800 .75rem var(--mono);
+    text-decoration: none;
+    white-space: nowrap;
+}
+.download:hover { background: var(--blue); border-color: var(--blue); color: white; }
+footer {
+    background: var(--navy);
+    color: #b9cddb;
+    border-top: 8px solid var(--blue);
+}
+.footer-inner {
+    width: min(1240px, calc(100% - 2.5rem));
+    margin: 0 auto;
+    padding: 3.5rem 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+    align-items: end;
+}
+.footer-title { color: white; font-size: clamp(2.2rem, 6vw, 5rem); font-weight: 900; line-height: .9; letter-spacing: -.06em; }
+.footer-title span { color: var(--blue); }
+footer p { max-width: 460px; margin: 0; }
+@media (max-width: 980px) {
+    .hero-inner { grid-template-columns: 1fr; }
+    .hero-panel { max-width: 680px; }
+    section, .intro { grid-template-columns: 1fr; }
+    .section-head { position: static; display: flex; align-items: end; gap: 1.25rem; }
+    .section-number { font-size: 4.5rem; }
+    .package-grid { grid-template-columns: 1fr; }
+    .package { min-height: 0; }
+    .utility { grid-template-columns: 1fr auto; }
+    .utility p { grid-column: 1 / -1; }
+}
+@media (max-width: 680px) {
+    .portal-bar { gap: .8rem; padding-right: .8rem; padding-left: .8rem; }
+    .portal-bar nav { gap: .65rem; font-size: .78rem; }
+    .hero-inner, main, .subnav-inner, .footer-inner { width: min(100% - 1.5rem, 1240px); }
+    h1 { font-size: clamp(3.7rem, 20vw, 6rem); }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .manifest-row, .spec-row { grid-template-columns: 1fr; gap: .45rem; }
+    .manifest-row.featured { margin-right: -.75rem; margin-left: -.75rem; padding-right: .75rem; padding-left: .75rem; }
+    .timeline li { grid-template-columns: 2.7rem minmax(0, 1fr); }
+    .checklist > li { padding-left: 3.6rem; }
+    .checklist > li::before { width: 2.35rem; height: 2.35rem; }
+    .utility { grid-template-columns: 1fr; gap: .55rem; }
+    .download { justify-self: start; }
+    .footer-inner { display: block; }
+    footer p { margin-top: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .package { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -171,99 +449,165 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
         <span>github</span>
     </nav>
 </div>
-<div class="wrap">
 
-<header>
-    <h1 class="logo"><span class="arch">arch</span>-scripts</h1>
-    <p class="tagline">The scripts I use to install Arch Linux my way: Btrfs with subvolumes, UKIs, systemd-boot and as little interaction as possible.</p>
-    <div class="badges">
-        <span class="badge">btrfs</span>
-        <span class="badge">luks</span>
-        <span class="badge">uki</span>
-        <span class="badge">systemd-boot</span>
-        <span class="badge">secure boot + tpm</span>
+<header class="hero">
+    <div class="hero-inner">
+        <div>
+            <p class="eyebrow">Decision made · 30 December 2026</p>
+            <h1><span class="blue">Arch,</span><br>for good.</h1>
+            <p class="hero-statement">No more distro roulette. Arch Linux is the daily driver, and this is the installation written down exactly the way I want it.</p>
+            <p class="hero-note">Btrfs subvolumes, LUKS, UKIs, systemd-boot, Secure Boot with TPM and snapshots from the first boot. Personal, opinionated and reproducible from a short curl address.</p>
+            <div class="hero-meta" aria-label="Installation features">
+                <span>btrfs</span><span>luks</span><span>uki</span><span>systemd-boot</span><span>secure boot + tpm</span><span>snapper</span>
+            </div>
+        </div>
+        <aside class="hero-panel" aria-label="Download arch-scripts">
+            <div class="panel-head"><span>arch-scripts</span><span>livecd ready</span></div>
+            <div class="panel-body">
+                <p>Download the complete set from the Arch LiveCD or from the installed system:</p>
+                <div class="term">
+                    <div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div>
+                    <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
+<span class="p">$</span> cd arch-scripts</pre>
+                </div>
+                <div class="stats">
+                    <div class="stat"><strong>4</strong><span>variants</span></div>
+                    <div class="stat"><strong>8</strong><span>subvolumes</span></div>
+                    <div class="stat"><strong>5</strong><span>utilities</span></div>
+                    <div class="stat"><strong>1</strong><span>daily driver</span></div>
+                </div>
+            </div>
+        </aside>
     </div>
 </header>
 
-<p>This is not a generic installer and does not try to be. It is my own installation, written down as scripts so I do not have to type everything again every time I format. This page is temporary: it exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package.</p>
+<nav class="subnav" aria-label="Page sections">
+    <div class="subnav-inner">
+        <a href="#download">Download</a>
+        <a href="#installation">Installation</a>
+        <a href="#after">First boot</a>
+        <a href="#system">The system</a>
+        <a href="#step-by-step">Step by step</a>
+        <a href="#utilities">Utilities</a>
+    </div>
+</nav>
 
-<h2><span class="step">01</span>Download everything</h2>
-<p>The whole set, in one package:</p>
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
-</div>
-<p class="muted">Smaller packages: <a href="installation.tar.gz">installation.tar.gz</a> with system.conf, disk.conf and the installation scripts, and <a href="secure-boot.tar.gz">secure-boot.tar.gz</a> with disk.conf and the Secure Boot scripts.</p>
+<main>
+    <div class="intro">
+        <div class="intro-label">Why this page exists</div>
+        <div>
+            <p>This is not a generic installer and does not try to be.</p>
+            <p>It is my own Arch installation, written down as scripts so I do not have to type everything again every time I format. This page is temporary: it exists so the scripts can be downloaded with curl from a short address, one file at a time or as a package. Read the scripts before running them.</p>
+        </div>
+    </div>
 
-<h2 id="installation"><span class="step">02</span>Installation</h2>
-<p>Boot the Arch LiveCD, connect to the internet and download <code>system.conf</code>, <code>disk.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
+    <section id="download">
+        <div class="section-head">
+            <span class="section-number">01</span>
+            <div><div class="section-kicker">Packages</div><h2>Download everything</h2></div>
+        </div>
+        <div>
+            <p class="section-lede">The whole set in one package, or only the part needed for the stage you are in.</p>
+            <div class="term">
+                <div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div>
+                <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz</pre>
+            </div>
+            <div class="package-grid">
+                <a class="package" href="arch-scripts.tar.gz">
+                    <small>Complete set</small>
+                    <strong>arch-scripts.tar.gz</strong>
+                    <span>Installers, configuration, post-install scripts and all five utilities.</span>
+                </a>
+                <a class="package" href="installation.tar.gz">
+                    <small>Installation</small>
+                    <strong>installation.tar.gz</strong>
+                    <span>system.conf, disk.conf, the installation variants and the utilities they install.</span>
+                </a>
+                <a class="package" href="secure-boot.tar.gz">
+                    <small>Secure Boot</small>
+                    <strong>secure-boot.tar.gz</strong>
+                    <span>disk.conf and the Secure Boot, TPM and recovery-key scripts.</span>
+                </a>
+            </div>
+        </div>
+    </section>
 
-<div class="grid">
-    <div class="card">
-        <span class="tag">config</span>
-        <h3><a href="system.conf">system.conf</a></h3>
-        <p>The variables: name, username, passwords, hostname, locale. Edit this file before running anything.</p>
-    </div>
-    <div class="card">
-        <span class="tag">config</span>
-        <h3><a href="disk.conf">disk.conf</a></h3>
-        <p>One line: the disk to erase and install on. The Secure Boot scripts read it later, so it stays useful after the installation.</p>
-    </div>
-    <div class="card">
-        <span class="tag">arch only</span>
-        <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
-        <p>Arch only, no encryption.</p>
-    </div>
-    <div class="card">
-        <span class="tag">dual-boot</span>
-        <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
-        <p>Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
-    </div>
-    <div class="card">
-        <span class="tag">arch only · luks</span>
-        <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
-        <p>Arch only, with LUKS encryption.</p>
-    </div>
-    <div class="card">
-        <span class="tag">dual-boot · luks</span>
-        <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
-        <p>Arch and Windows, with LUKS encryption. Install Arch first and Windows after.</p>
-    </div>
-</div>
-
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/system.conf
+    <section id="installation">
+        <div class="section-head">
+            <span class="section-number">02</span>
+            <div><div class="section-kicker">LiveCD</div><h2>Installation</h2></div>
+        </div>
+        <div>
+            <p class="section-lede">Boot the Arch LiveCD, connect to the internet and download <code>system.conf</code>, <code>disk.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
+            <div class="manifest">
+                <article class="manifest-row">
+                    <span class="tag">Config</span>
+                    <h3><a href="system.conf">system.conf</a></h3>
+                    <p>The variables: name, username, passwords, hostname, locale. Edit this file before running anything.</p>
+                </article>
+                <article class="manifest-row">
+                    <span class="tag">Config</span>
+                    <h3><a href="disk.conf">disk.conf</a></h3>
+                    <p>One line: the disk to erase and install on. The Secure Boot scripts read it later, so it stays useful after the installation.</p>
+                </article>
+                <article class="manifest-row">
+                    <span class="tag">Arch only</span>
+                    <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
+                    <p>Arch only, no encryption.</p>
+                </article>
+                <article class="manifest-row">
+                    <span class="tag">Dual-boot</span>
+                    <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
+                    <p>Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
+                </article>
+                <article class="manifest-row">
+                    <span class="tag">Arch only · LUKS</span>
+                    <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
+                    <p>Arch only, with LUKS encryption.</p>
+                </article>
+                <article class="manifest-row featured">
+                    <span class="tag">My variant · Dual-boot · LUKS</span>
+                    <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
+                    <p>Arch and Windows, with LUKS encryption. Install Arch first and Windows after.</p>
+                </article>
+            </div>
+            <div class="term">
+                <div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div>
+                <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/system.conf
 <span class="p">$</span> curl -O https://henrique-temp.github.io/disk.conf
 <span class="p">$</span> curl -O https://henrique-temp.github.io/install-btrfs-luks-dual-boot.sh
 <span class="p">$</span> vim system.conf disk.conf
 <span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
-</div>
+            </div>
+            <div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in disk.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. Your filled-in system.conf holds your passwords and should never be uploaded anywhere; after the installation it can be deleted. disk.conf is the one worth keeping.</div>
+        </div>
+    </section>
 
-<div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in disk.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. Your filled-in system.conf holds your passwords and should never be uploaded anywhere; after the installation it can be deleted. disk.conf is the one worth keeping.</div>
-
-<h2 id="after"><span class="step">03</span>After the first boot</h2>
-<p>Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> for f in secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
-</div>
-
-<ol class="steps">
-    <li><a href="secure-boot-enroll.sh"><code>secure-boot-enroll.sh</code></a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch, copy the backup outside the PC when it finishes, then reboot.</li>
-    <li><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</li>
-    <li><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</li>
-    <li><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</li>
-    <li><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</li>
-    <li><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall, fonts and the AUR setup, without installing a desktop. This is also where git arrives.</li>
-    <li><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop: Umbriel + Noctalia, the login screen and the Plymouth boot splash. Other desktops get their own script later; run only the one you want.</li>
-    <li><a href="setup-dev.sh"><code>setup-dev.sh</code></a> — optional prototype. Development tools from the AUR, today only Visual Studio Code.</li>
-    <li><a href="setup-gaming.sh"><code>setup-gaming.sh</code></a> — optional prototype. Gaming tools from the AUR: Heroic Games Launcher and ProtonUp-Qt.</li>
-</ol>
-
-<div class="term">
-    <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-    <pre><span class="p">$</span> bash secure-boot-enroll.sh
+    <section id="after">
+        <div class="section-head">
+            <span class="section-number">03</span>
+            <div><div class="section-kicker">Post-install</div><h2>After the first boot</h2></div>
+        </div>
+        <div>
+            <p class="section-lede">Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
+            <div class="term">
+                <div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div>
+                <pre><span class="p">$</span> for f in secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
+            </div>
+            <ol class="timeline">
+                <li><p><a href="secure-boot-enroll.sh"><code>secure-boot-enroll.sh</code></a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch, copy the backup outside the PC when it finishes, then reboot.</p></li>
+                <li><p><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</p></li>
+                <li><p><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</p></li>
+                <li><p><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</p></li>
+                <li><p><a href="setup-nvidia.sh"><code>setup-nvidia.sh</code></a> — the NVIDIA open kernel modules, early KMS in the UKIs and the suspend and resume services.</p></li>
+                <li><p><a href="setup-base.sh"><code>setup-base.sh</code></a> — the base system every desktop shares: packages, services, firewall, fonts and the AUR setup, without installing a desktop. This is also where git arrives.</p></li>
+                <li><p><a href="setup-umbriel.sh"><code>setup-umbriel.sh</code></a> — optional. Installs the Umbriel desktop: Umbriel + Noctalia, the login screen and the Plymouth boot splash. Other desktops get their own script later; run only the one you want.</p></li>
+                <li><p><a href="setup-dev.sh"><code>setup-dev.sh</code></a> — optional prototype. Development tools from the AUR, today only Visual Studio Code.</p></li>
+                <li><p><a href="setup-gaming.sh"><code>setup-gaming.sh</code></a> — optional prototype. Gaming tools from the AUR: Heroic Games Launcher and ProtonUp-Qt.</p></li>
+            </ol>
+            <div class="term">
+                <div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div>
+                <pre><span class="p">$</span> bash secure-boot-enroll.sh
 <span class="c"># copy the backup outside the PC, reboot, then:</span>
 <span class="p">$</span> bash secure-boot-tpm.sh
 <span class="p">$</span> bash secure-boot-recovery-key.sh
@@ -271,115 +615,118 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 <span class="p">$</span> bash setup-base.sh
 <span class="c"># optional, only if you want the Umbriel desktop:</span>
 <span class="p">$</span> bash setup-umbriel.sh</pre>
-</div>
+            </div>
+        </div>
+    </section>
 
-<h2><span class="step">04</span>What the installation does</h2>
-<table>
-    <tr><th>Part</th><th>How</th></tr>
-    <tr><td>Partitions</td><td>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</td></tr>
-    <tr><td>Subvolumes</td><td><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</td></tr>
-    <tr><td>Boot</td><td>UKIs at <code>/EFI/arch/default.efi</code> and <code>/EFI/arch/fallback.efi</code>, with explicit systemd-boot entries for the main system, the fallback and the snapshots. Nothing is auto-discovered. This is a personal, opinionated setup; read the scripts before running them.</td></tr>
-    <tr><td>Snapshots</td><td>Snapper and snap-pac from the first boot, managed by the <code>snapshot-entries</code> program installed from the package beside the installer. Snapshot 1 is the system as installed, pinned; pin any other with <code>snapshot-entries pin N name</code>. Also installed: <code>esp-backup</code>, to copy and restore the ESP, and <code>arch-update</code>, pacman -Syu with a pinned snapshot and a checked next boot.</td></tr>
-    <tr><td>Base system</td><td>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</td></tr>
-    <tr><td>User</td><td>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</td></tr>
-</table>
+    <section id="system">
+        <div class="section-head">
+            <span class="section-number">04</span>
+            <div><div class="section-kicker">Specification</div><h2>What the installation does</h2></div>
+        </div>
+        <div class="spec">
+            <article class="spec-row"><h3>Partitions</h3><p>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</p></article>
+            <article class="spec-row"><h3>Subvolumes</h3><p><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</p></article>
+            <article class="spec-row"><h3>Boot</h3><p>UKIs at <code>/EFI/arch/default.efi</code> and <code>/EFI/arch/fallback.efi</code>, with explicit systemd-boot entries for the main system, the fallback and the snapshots. Nothing is auto-discovered. This is a personal, opinionated setup; read the scripts before running them.</p></article>
+            <article class="spec-row"><h3>Snapshots</h3><p>Snapper and snap-pac from the first boot, managed by the <code>snapshot-entries</code> program installed from the package beside the installer. Snapshot 1 is the system as installed, pinned; pin any other with <code>snapshot-entries pin N name</code>. Also installed: <code>esp-backup</code>, to copy and restore the ESP, and <code>arch-update</code>, pacman -Syu with a pinned snapshot and a checked next boot.</p></article>
+            <article class="spec-row"><h3>Base system</h3><p>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</p></article>
+            <article class="spec-row"><h3>User</h3><p>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</p></article>
+        </div>
+    </section>
 
-<h2><span class="step">05</span>Step by step</h2>
-<p>Follow this, in order.</p>
-<ol class="steps">
-    <li>Before installing anything, enter the firmware setup. Enable the TPM and put Secure Boot in Setup Mode. Save and exit.</li>
-    <li>Boot the Arch LiveCD and connect to the internet.</li>
-    <li>Download and extract the scripts:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
-<span class="p">$</span> cd arch-scripts</pre>
+    <section id="step-by-step">
+        <div class="section-head">
+            <span class="section-number">05</span>
+            <div><div class="section-kicker">Runbook</div><h2>Step by step</h2></div>
         </div>
-    </li>
-    <li>Edit <code>system.conf</code> with your name, username and passwords, and <code>disk.conf</code> with the right disk. Check the disk twice: it will be erased without asking.</li>
-    <li>Run the installation variant you want, for example:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">livecd</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
-        </div>
-    </li>
-    <li>Reboot into the installed system and log in as your user.</li>
-    <li>Download and extract the scripts again, the same way:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
-<span class="p">$</span> cd arch-scripts</pre>
-        </div>
-    </li>
-    <li>Edit <code>disk.conf</code> so the Secure Boot scripts read the right disk. system.conf is not needed from here on.</li>
-    <li>Snapper and the snapshot boot entries are already installed: snapshot 1 is the freshly installed system, pinned, and the menu reconciles itself on every boot and every snapshot change.</li>
-    <li>Enroll the Secure Boot keys:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash secure-boot-enroll.sh</pre>
-        </div>
-    </li>
-    <li>Copy the encrypted backup of the keys outside the PC, and keep its password outside the PC too.</li>
-    <li>Reboot. Secure Boot may already be enabled; if it is not, enable it in the firmware now. The disk still asks for the LUKS password at this point, and that is expected.</li>
-    <li>Enroll the TPM and create the recovery key:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash secure-boot-tpm.sh
-<span class="p">$</span> bash secure-boot-recovery-key.sh</pre>
-        </div>
-    </li>
-    <li>Save the recovery key outside the PC.</li>
-    <li>Reboot again. This time the TPM should unlock the disk by itself, with no password.</li>
-    <li>Check the result, then install the NVIDIA driver and run setup-base:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash secure-boot-status.sh
+        <div>
+            <p class="section-lede">Follow this, in order.</p>
+            <ol class="checklist">
+                <li>Before installing anything, enter the firmware setup. Enable the TPM and put Secure Boot in Setup Mode. Save and exit.</li>
+                <li>Boot the Arch LiveCD and connect to the internet.</li>
+                <li>Download and extract the scripts:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
+<span class="p">$</span> cd arch-scripts</pre></div>
+                </li>
+                <li>Edit <code>system.conf</code> with your name, username and passwords, and <code>disk.conf</code> with the right disk. Check the disk twice: it will be erased without asking.</li>
+                <li>Run the installation variant you want, for example:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre></div>
+                </li>
+                <li>Reboot into the installed system and log in as your user.</li>
+                <li>Download and extract the scripts again, the same way:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
+<span class="p">$</span> cd arch-scripts</pre></div>
+                </li>
+                <li>Edit <code>disk.conf</code> so the Secure Boot scripts read the right disk. system.conf is not needed from here on.</li>
+                <li>Snapper and the snapshot boot entries are already installed: snapshot 1 is the freshly installed system, pinned, and the menu reconciles itself on every boot and every snapshot change.</li>
+                <li>Enroll the Secure Boot keys:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash secure-boot-enroll.sh</pre></div>
+                </li>
+                <li>Copy the encrypted backup of the keys outside the PC, and keep its password outside the PC too.</li>
+                <li>Reboot. Secure Boot may already be enabled; if it is not, enable it in the firmware now. The disk still asks for the LUKS password at this point, and that is expected.</li>
+                <li>Enroll the TPM and create the recovery key:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash secure-boot-tpm.sh
+<span class="p">$</span> bash secure-boot-recovery-key.sh</pre></div>
+                </li>
+                <li>Save the recovery key outside the PC.</li>
+                <li>Reboot again. This time the TPM should unlock the disk by itself, with no password.</li>
+                <li>Check the result, then install the NVIDIA driver and run setup-base:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash secure-boot-status.sh
 <span class="p">$</span> bash setup-nvidia.sh
-<span class="p">$</span> bash setup-base.sh</pre>
+<span class="p">$</span> bash setup-base.sh</pre></div>
+                </li>
+                <li>Optional: install a desktop. For Umbriel:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash setup-umbriel.sh</pre></div>
+                </li>
+                <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
+            </ol>
         </div>
-    </li>
-    <li>Optional: install a desktop. For Umbriel:
-        <div class="term">
-            <div class="term-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="term-title">arch</span><button class="copy">copy</button></div>
-            <pre><span class="p">$</span> bash setup-umbriel.sh</pre>
+    </section>
+
+    <section id="utilities">
+        <div class="section-head">
+            <span class="section-number">06</span>
+            <div><div class="section-kicker">Installed with Arch</div><h2>Utilities</h2></div>
         </div>
-    </li>
-    <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
-</ol>
+        <div>
+            <p class="section-lede">Five small programs the installer puts in place before the first snapshot, so snapshot 1 already contains them. Each also stands alone: download the package, unpack it, run <code>sudo bash install.sh</code>. Every one has a manpage.</p>
+            <div class="utility-list">
+                <article class="utility">
+                    <h3>snapshot-entries</h3><span class="version">v0.5.4</span>
+                    <p>systemd-boot entries for the newest Snapper snapshots, each booting the same UKI with a signed cmdline addon. Pin a snapshot with a name and it keeps its entry; boot-once boots one snapshot once.</p>
+                    <a class="download" href="snapshot-entries-0.5.4.tar.gz">Download .tar.gz</a>
+                </article>
+                <article class="utility">
+                    <h3>esp-backup</h3><span class="version">v0.2.0</span>
+                    <p>copy the ESP, restore the ESP: UKIs, loader.conf, boot entries and signed addons. The half of the boot that lives outside Btrfs.</p>
+                    <a class="download" href="esp-backup-0.2.0.tar.gz">Download .tar.gz</a>
+                </article>
+                <article class="utility">
+                    <h3>arch-update</h3><span class="version">v0.3.2</span>
+                    <p>pacman -Syu with a safety net: Arch news first, a pinned snapshot before, and the next boot checked. A good boot releases the pin; a bad one leaves the boot-once command at login.</p>
+                    <a class="download" href="arch-update-0.3.2.tar.gz">Download .tar.gz</a>
+                </article>
+                <article class="utility">
+                    <h3>arch-doctor</h3><span class="version">v0.2.1</span>
+                    <p>one screen of system health: Secure Boot, signed boot files, entries, ESP space, snapshots, failed units, network and drift, each with a verdict.</p>
+                    <a class="download" href="arch-doctor-0.2.1.tar.gz">Download .tar.gz</a>
+                </article>
+                <article class="utility">
+                    <h3>snapshot-space</h3><span class="version">v0.1.0</span>
+                    <p>what the snapshots hold: root and ESP usage, every snapshot with its pinned state, and exclusive space when Btrfs quotas are on.</p>
+                    <a class="download" href="snapshot-space-0.1.0.tar.gz">Download .tar.gz</a>
+                </article>
+            </div>
+        </div>
+    </section>
+</main>
 
-<h2><span class="step">06</span>Utilities</h2>
-<p>Five small programs the installer puts in place before the first snapshot, so snapshot 1 already contains them. Each also stands alone: download the package, unpack it, run <code>sudo bash install.sh</code>. Every one has a manpage.</p>
-<div class="grid">
-    <div class="card">
-        <h3><code>snapshot-entries</code></h3>
-        <p>systemd-boot entries for the newest Snapper snapshots, each booting the same UKI with a signed cmdline addon. Pin a snapshot with a name and it keeps its entry; boot-once boots one snapshot once.</p>
-        <p><a href="snapshot-entries-0.5.4.tar.gz">Download snapshot-entries-0.5.4.tar.gz</a></p>
+<footer>
+    <div class="footer-inner">
+        <div class="footer-title"><span>arch</span>-scripts</div>
+        <p>A personal Arch installation, written down. Temporary page, permanent decision.</p>
     </div>
-    <div class="card">
-        <h3><code>esp-backup</code></h3>
-        <p>copy the ESP, restore the ESP: UKIs, loader.conf, boot entries and signed addons. The half of the boot that lives outside Btrfs.</p>
-        <p><a href="esp-backup-0.2.0.tar.gz">Download esp-backup-0.2.0.tar.gz</a></p>
-    </div>
-    <div class="card">
-        <h3><code>arch-update</code></h3>
-        <p>pacman -Syu with a safety net: Arch news first, a pinned snapshot before, and the next boot checked. A good boot releases the pin; a bad one leaves the boot-once command at login.</p>
-        <p><a href="arch-update-0.3.2.tar.gz">Download arch-update-0.3.2.tar.gz</a></p>
-    </div>
-    <div class="card">
-        <h3><code>arch-doctor</code></h3>
-        <p>one screen of system health: Secure Boot, signed boot files, entries, ESP space, snapshots, failed units, network and drift, each with a verdict.</p>
-        <p><a href="arch-doctor-0.2.1.tar.gz">Download arch-doctor-0.2.1.tar.gz</a></p>
-    </div>
-    <div class="card">
-        <h3><code>snapshot-space</code></h3>
-        <p>what the snapshots hold: root and ESP usage, every snapshot with its pinned state, and exclusive space when Btrfs quotas are on.</p>
-        <p><a href="snapshot-space-0.1.0.tar.gz">Download snapshot-space-0.1.0.tar.gz</a></p>
-    </div>
-</div>
-
-<footer>arch-scripts — a personal installation, written down. Temporary page.</footer>
-
-</div>
+</footer>
 <script>
 document.querySelectorAll('.copy').forEach(function (button) {
     button.addEventListener('click', function () {
