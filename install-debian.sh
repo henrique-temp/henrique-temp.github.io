@@ -179,11 +179,11 @@ umount "$MOUNTPOINT"
 # so /boot is a supported place, not a hack.
 BTRFS_OPTIONS="noatime,compress=zstd:5"
 
-# Only the root subvolume for now: mmdebstrap refuses
-# a target that is not empty, and the other subvolumes
-# and the ESP mounted over it would make it non-empty.
-# They are mounted right after the bootstrap.
-mount -o "$BTRFS_OPTIONS",subvol=@ "$LUKS_DEVICE" "$MOUNTPOINT"
+for ITEM in "${BTRFS_SUBVOLUMES[@]}"; do
+    mount -m -o "$BTRFS_OPTIONS",subvol="${ITEM%%:*}" "$LUKS_DEVICE" "${MOUNTPOINT}${ITEM#*:}"
+done
+
+mount -m -o umask=0077 "$BOOT" "$MOUNTPOINT/boot"
 
 # Bootstrap the base system. mmdebstrap takes the
 # debian.sources file from this folder as its mirror
@@ -198,21 +198,19 @@ mount -o "$BTRFS_OPTIONS",subvol=@ "$LUKS_DEVICE" "$MOUNTPOINT"
 # along now so the preseeding below needs no separate
 # install. ca-certificates is included by mmdebstrap
 # itself when it sees an https mirror.
+# --skip=check/empty: the target already holds the
+# mounted subvolumes and the ESP, so it is not empty
+# and mmdebstrap would refuse it. Skipping the check
+# lets the bootstrap write straight into each
+# subvolume, where the files belong.
 mmdebstrap \
+    --skip=check/empty \
     --arch=amd64 \
     --variant=standard \
     --include=debconf-utils \
     trixie \
     "$MOUNTPOINT" \
     ./debian.sources
-
-# Now the remaining subvolumes and the ESP, over the
-# directories the bootstrap just created.
-for ITEM in "${BTRFS_SUBVOLUMES[@]:1}"; do
-    mount -m -o "$BTRFS_OPTIONS",subvol="${ITEM%%:*}" "$LUKS_DEVICE" "${MOUNTPOINT}${ITEM#*:}"
-done
-
-mount -m -o umask=0077 "$BOOT" "$MOUNTPOINT/boot"
 
 # Fstab, written by hand. No subvolid=, so a snapshot
 # rollback is not tied to a numeric subvolume id.
