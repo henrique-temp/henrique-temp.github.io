@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>linux-scripts — my way</title>
-<meta name="description" content="The scripts I use to install Linux my way. Pick a distribution: Arch or Debian.">
+<meta name="description" content="The scripts I use to install Debian my way.">
 <style>
 :root {
     --bg: #0d1117;
@@ -50,7 +50,7 @@ header {
     letter-spacing: -.03em;
     margin: 0;
 }
-.logo .arch { color: var(--accent); }
+.logo .accent { color: var(--accent); }
 .tagline { color: var(--muted); font-size: 1.12rem; max-width: 620px; margin: 1rem auto 0; }
 .badges { margin-top: 1.5rem; display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
 .badge {
@@ -161,8 +161,8 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 .portal-bar nav span:hover { color: #000000; text-decoration: underline; }
 </style>
 <style>
-.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem; }
-@media (max-width: 560px) { .pick { grid-template-columns: 1fr; } }
+.pick { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 2rem; }
+@media (max-width: 760px) { .pick { grid-template-columns: 1fr; } }
 .card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.6rem; color: var(--text); }
 .card:hover { text-decoration: none; border-color: var(--accent); }
 .card.debian:hover { border-color: #d70a53; }
@@ -183,14 +183,10 @@ footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--bord
 </div>
 <div class="wrap">
 <header>
-<p class="logo">linux<span class="arch">-scripts</span></p>
-<p class="tagline">The scripts I use to install Linux my way: Btrfs with subvolumes, LUKS, systemd-boot and as little interaction as possible. Pick a distribution.</p>
+<p class="logo">linux<span class="accent">-scripts</span></p>
+<p class="tagline">The scripts I use to install Debian my way: Btrfs with subvolumes, LUKS, systemd-boot and as little interaction as possible.</p>
 </header>
 <div class="pick">
-<a class="card" href="arch/">
-<h2>Arch Linux</h2>
-<p>Four installers, UKIs, Secure Boot with my own keys, and the small utilities I wrote for snapshots and updates.</p>
-</a>
 <a class="card debian" href="debian/">
 <h2>Debian</h2>
 <p>One installer for Debian 13: mmdebstrap, deb822 sources, the signed shim chain and automatic updates for everything.</p>

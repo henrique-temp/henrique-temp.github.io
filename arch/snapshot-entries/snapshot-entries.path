@@ -1,8 +1,0 @@
-[Unit]
-Description=Watch for Snapper snapshot changes
-
-[Path]
-PathChanged=/.snapshots
-
-[Install]
-WantedBy=multi-user.target
