@@ -248,6 +248,26 @@ footer .mono { font-family: ui-monospace, Consolas, monospace; }
 <li><a href="disk.conf">disk.conf</a></li>
 <li><a href="debian.sources">debian.sources</a></li>
 </ul>
+
+<h2>Step by step, from the live system</h2>
+<p>Boot the Debian live standard image in UEFI mode, with Secure Boot on. The live console starts with a US keyboard without dead keys; fix that first, or every quote and tilde below fights you:</p>
+<pre><code>sudo dpkg-reconfigure keyboard-configuration
+sudo setupcon --force</code></pre>
+<p>In the configurator, choose the variant <strong>English (US, intl., with dead keys)</strong> — not altgr-intl. AltGr stays on the layout default, Compose on "No compose key". The <code>setupcon --force</code> is what actually applies it in the live session; without it, the configurator only writes the file.</p>
+<p>Download and extract the test version:</p>
+<pre><code>curl https://henrique-temp.github.io/next/debian-scripts.tar.gz | tar -xz
+cd debian-scripts</code></pre>
+<p>Edit the configuration files. <code>system.conf</code> holds your name, username, passwords and hostname; <code>disk.conf</code> names the disk that will be erased without asking — check it twice with <code>lsblk</code>. The <code>preseed.txt</code> already carries timezone, locales and keyboard.</p>
+<pre><code>lsblk
+nano system.conf
+nano disk.conf</code></pre>
+<p>Install tmux to follow the install and scroll back through its output, then run the installer inside it:</p>
+<pre><code>sudo apt update
+sudo apt install tmux
+tmux
+sudo ./install-debian.sh</code></pre>
+<p>Inside tmux, <code>Ctrl+B</code> then <code>[</code> scrolls; <code>q</code> returns to the end. The script partitions, encrypts, bootstraps and installs the bootloader and kernel, and finishes with a check of the boot entry, timezone, locales and keyboard before unmounting and closing the LUKS device.</p>
+<p>When it finishes, reboot without the live image. The expected chain: firmware, shim, systemd-boot with no menu, LUKS password, text login.</p>
 <p><a href="../">Back to the current version</a></p>
 </main>
 </body>
