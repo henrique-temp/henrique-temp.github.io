@@ -207,10 +207,13 @@ mount -m -o umask=0077 "$BOOT" "$MOUNTPOINT/boot"
 # nothing has to be rewritten or removed afterwards.
 # The installer still writes the classic sources.list;
 # forcing deb822 is a choice of this script. The
-# standard variant is the "standard system utilities"
-# set from the installer, and debconf-utils comes
-# along now so the preseeding below needs no separate
-# install. ca-certificates is included by mmdebstrap
+# minbase variant on purpose: the standard set comes
+# later, after the preseeding, so locales and tzdata
+# are configured from the preseeded answers when they
+# install -- the same order the Debian installer
+# uses. debconf-utils comes along now so the
+# preseeding below needs no separate install.
+# ca-certificates is included by mmdebstrap
 # itself when it sees an https mirror.
 # --skip=check/empty: the target already holds the
 # mounted subvolumes and the ESP, so it is not empty
@@ -220,7 +223,7 @@ mount -m -o umask=0077 "$BOOT" "$MOUNTPOINT/boot"
 mmdebstrap \
     --skip=check/empty \
     --arch=amd64 \
-    --variant=standard \
+    --variant=minbase \
     --include=debconf-utils \
     trixie \
     "$MOUNTPOINT" \
@@ -340,7 +343,11 @@ keyboard-configuration keyboard-configuration/xkb-keymap select us(intl)
 unattended-upgrades unattended-upgrades/enable_auto_updates boolean true
 EOF
 
+# The standard set first in the list: this is the
+# installer's "standard system utilities", and it is
+# where locales and tzdata arrive, already preseeded.
 chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    '~pstandard' \
     systemd-boot \
     shim-signed \
     systemd-boot-efi-amd64-signed \
@@ -360,21 +367,6 @@ chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     vim \
     nano \
     unattended-upgrades
-
-# The preseeded answers lose to the files already on
-# disk: tzdata reads the /etc/localtime symlink (UTC,
-# from the bootstrap) and locales reads the existing
-# /etc/locale.gen, and both overwrite the debconf
-# answers with what they find. Remove the files and
-# reconfigure, so each package writes them again from
-# the preseed. Before the kernel, so the initramfs is
-# built with the right keyboard for the LUKS prompt.
-rm -f "$MOUNTPOINT"/etc/{localtime,timezone,locale.gen} \
-      "$MOUNTPOINT"/etc/default/{locale,keyboard}
-
-for PKG in tzdata locales keyboard-configuration; do
-    chroot "$MOUNTPOINT" dpkg-reconfigure -f noninteractive "$PKG"
-done
 
 # Packages, part two: kernel, microcode and firmware.
 # amd64-microcode comes from non-free-firmware.
