@@ -81,8 +81,11 @@ LIVE_PACKAGES=(
 apt-get update
 apt-get install -y "${LIVE_PACKAGES[@]}"
 
-# Sync the clock. A wrong clock breaks package signatures.
-timedatectl set-ntp true
+# Sync the clock. A wrong clock breaks package
+# signatures. The live system may have no NTP service
+# to enable, so a failure here does not stop the
+# install: the installed system runs systemd-timesyncd.
+timedatectl set-ntp true || true
 
 # Partitioning
 # Show the disk that is about to be erased.
