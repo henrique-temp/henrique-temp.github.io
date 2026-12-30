@@ -322,3 +322,5 @@ cat "$MOUNTPOINT/etc/default/locale" "$MOUNTPOINT/etc/default/keyboard" || true
 # Unmount everything and close the LUKS device
 umount -R "$MOUNTPOINT"
 cryptsetup close "$LUKS_NAME"
+
+exit 0;
