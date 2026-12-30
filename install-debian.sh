@@ -294,10 +294,6 @@ mount -t sysfs sysfs "$MOUNTPOINT/sys"
 mount -t efivarfs efivarfs "$MOUNTPOINT/sys/firmware/efi/efivars"
 mount --bind /run "$MOUNTPOINT/run"
 
-# Machine id first: kernel-install names the entry
-# directory on the ESP after it.
-chroot "$MOUNTPOINT" systemd-machine-id-setup
-
 # Packages, part one: everything that must already be
 # in place when the kernel arrives. The systemd-boot
 # hooks (kernel postinst and initramfs post-update) are
@@ -367,6 +363,12 @@ chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     vim \
     nano \
     unattended-upgrades
+
+# Machine id before the kernel: kernel-install names
+# the entry directory on the ESP after it. It can
+# only run now, because the minbase bootstrap has no
+# systemd yet.
+chroot "$MOUNTPOINT" systemd-machine-id-setup
 
 # Packages, part two: kernel, microcode and firmware.
 # amd64-microcode comes from non-free-firmware.
