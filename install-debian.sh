@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 
-# DRAFT -- NOT TESTED. Do not run this on a real disk yet.
+# Tested in a VirtualBox VM (UEFI, Secure Boot,
+# dual-boot layout) on 2026-12-30: boots to the LUKS
+# prompt and login. Not yet run on a real disk.
 #
 # Install Debian 13 "trixie": partition the disk, set up LUKS
 # and Btrfs, bootstrap the base system with mmdebstrap and
@@ -10,7 +12,6 @@
 # own installer (expert mode, systemd-boot chosen there):
 # ESP contents, loader entries, fstab, crypttab and the
 # shim chain below match what that installer produced.
-# The script itself is still untested.
 #
 # Run as root in a Debian live system booted in UEFI mode,
 # from the folder holding system.conf and disk.conf, after
@@ -34,6 +35,12 @@
 
 # Set protections for the following script
 set -euo pipefail
+
+# The chroot inherits the live system's locale, which
+# does not exist in the target yet. C.UTF-8 always
+# exists and keeps perl quiet during the whole install.
+export LANG=C.UTF-8 LC_ALL=C.UTF-8
+unset LANGUAGE
 
 source ./system.conf
 source ./disk.conf
@@ -333,24 +340,6 @@ keyboard-configuration keyboard-configuration/xkb-keymap select us(intl)
 unattended-upgrades unattended-upgrades/enable_auto_updates boolean true
 EOF
 
-# locales and tzdata already arrive with the standard
-# variant, before the preseeding above, so answering
-# the questions is not enough: reconfigure them so
-# the answers take effect -- locales generated,
-# /etc/default/locale and /etc/localtime written.
-# Without this, every later command warns that the
-# locale does not exist.
-chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive dpkg-reconfigure locales tzdata
-
-# And make sure, in the open: generate both locales,
-# set the default and point localtime at the zone.
-# The preseed alone left the timezone on Etc/UTC and
-# the warnings coming, in the first VM run.
-chroot "$MOUNTPOINT" locale-gen "$LOCALE" en_US.UTF-8
-chroot "$MOUNTPOINT" update-locale "LANG=$LOCALE"
-ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$MOUNTPOINT/etc/localtime"
-echo "$TIMEZONE" > "$MOUNTPOINT/etc/timezone"
-
 chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     systemd-boot \
     shim-signed \
@@ -371,6 +360,21 @@ chroot "$MOUNTPOINT" env DEBIAN_FRONTEND=noninteractive apt-get install -y \
     vim \
     nano \
     unattended-upgrades
+
+# The preseeded answers lose to the files already on
+# disk: tzdata reads the /etc/localtime symlink (UTC,
+# from the bootstrap) and locales reads the existing
+# /etc/locale.gen, and both overwrite the debconf
+# answers with what they find. Remove the files and
+# reconfigure, so each package writes them again from
+# the preseed. Before the kernel, so the initramfs is
+# built with the right keyboard for the LUKS prompt.
+rm -f "$MOUNTPOINT"/etc/{localtime,timezone,locale.gen} \
+      "$MOUNTPOINT"/etc/default/{locale,keyboard}
+
+for PKG in tzdata locales keyboard-configuration; do
+    chroot "$MOUNTPOINT" dpkg-reconfigure -f noninteractive "$PKG"
+done
 
 # Packages, part two: kernel, microcode and firmware.
 # amd64-microcode comes from non-free-firmware.
@@ -439,6 +443,11 @@ done
 chroot "$MOUNTPOINT" bootctl status || true
 ls -R "$MOUNTPOINT/boot/EFI" "$MOUNTPOINT/boot/loader" || true
 cat "$MOUNTPOINT/boot/loader/loader.conf" || true
+
+# Same for timezone, locales and keyboard.
+chroot "$MOUNTPOINT" readlink /etc/localtime || true
+chroot "$MOUNTPOINT" locale -a || true
+cat "$MOUNTPOINT/etc/default/locale" "$MOUNTPOINT/etc/default/keyboard" || true
 
 # Unmount everything and close the LUKS device
 umount -R "$MOUNTPOINT"
