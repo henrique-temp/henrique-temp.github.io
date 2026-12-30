@@ -121,7 +121,10 @@ else
         -p "$DISK"
 fi
 
-partprobe "$DISK"
+# Make the kernel re-read the partition table.
+# partprobe would do this, but parted is not in the
+# live image; blockdev is, from util-linux.
+blockdev --rereadpt "$DISK"
 udevadm settle
 
 # Cryptsetup
