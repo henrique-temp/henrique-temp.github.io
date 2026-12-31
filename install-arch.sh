@@ -65,7 +65,9 @@ if [[ "$SETUP_MODE" != *"1"* ]]; then
     exit 1
 fi
 
-# The TPM must already be enabled in the firmware
+# The TPM must already be enabled in the firmware,
+# and answer when asked. Check before erasing anything.
+systemd-cryptenroll --tpm2-device=list
 test -e /dev/tpmrm0 || test -e /dev/tpm0
 
 # Ping
@@ -223,6 +225,8 @@ mount -m -o umask=0077 "$BOOT" "${MOUNTPOINT}/boot"
 mkdir -p "$MOUNTPOINT/etc/mkinitcpio.conf.d"
 mkdir -p "$MOUNTPOINT/etc/mkinitcpio.d"
 mkdir -p "$MOUNTPOINT/etc/cmdline.d"
+mkdir -p "$MOUNTPOINT/etc/kernel"
+mkdir -p "$MOUNTPOINT/etc/systemd"
 mkdir -p "$MOUNTPOINT/boot/EFI/arch"
 
 # Console
@@ -260,6 +264,28 @@ else
 root=UUID=$BTRFS_UUID rootflags=subvol=@ rw
 EOF
 fi
+
+# PCR signing key and ukify configuration, before the
+# pacstrap: the UKIs built while the kernel is installed
+# already carry the signed PCR 11 policy, so they never
+# need a second mkinitcpio run. sbctl signs the finished
+# UKI itself for Secure Boot later.
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 \
+    -out "$MOUNTPOINT/etc/systemd/tpm2-pcr-private-key-initrd.pem"
+chmod 600 "$MOUNTPOINT/etc/systemd/tpm2-pcr-private-key-initrd.pem"
+openssl rsa -pubout \
+    -in "$MOUNTPOINT/etc/systemd/tpm2-pcr-private-key-initrd.pem" \
+    -out "$MOUNTPOINT/etc/systemd/tpm2-pcr-public-key-initrd.pem"
+
+cat > "$MOUNTPOINT/etc/kernel/uki.conf" <<'EOF'
+[UKI]
+SignInitrdPCRs=yes
+
+[PCRSignature:initrd]
+Phases=enter-initrd
+PCRPrivateKey=/etc/systemd/tpm2-pcr-private-key-initrd.pem
+PCRPublicKey=/etc/systemd/tpm2-pcr-public-key-initrd.pem
+EOF
 
 # System install
 SYSTEM_PACKAGES=(
@@ -372,8 +398,9 @@ EOF
 # Lock the root password
 passwd -R "$MOUNTPOINT" -l root
 
-# Bootloader
-bootctl --root="$MOUNTPOINT" --variables=yes install
+# Bootloader entries. systemd-boot itself is installed
+# later, once its signed copy exists.
+mkdir -p "$MOUNTPOINT/boot/loader/entries"
 
 cat > "$MOUNTPOINT/boot/loader/loader.conf" <<EOF
 default arch.conf
@@ -385,8 +412,6 @@ EOF
 # Main boot entries. The UKIs live outside /EFI/Linux, so
 # nothing is auto-discovered: the menu is only what these
 # entries and the snapshot entries declare.
-mkdir -p "$MOUNTPOINT/boot/loader/entries"
-
 cat > "$MOUNTPOINT/boot/loader/entries/arch.conf" <<EOF
 title    Arch Linux
 sort-key arch-00
@@ -447,8 +472,6 @@ systemctl --root="$MOUNTPOINT" enable \
 # boot. Everything runs in the chroot, so sbctl records
 # the paths of the installed system, and arch-chroot
 # gives it the EFI variables of this same firmware.
-arch-chroot "$MOUNTPOINT" systemd-cryptenroll --tpm2-device=list
-
 # Back up the current Secure Boot variables once
 mkdir -p "$MOUNTPOINT/root/secure-boot-backup"
 arch-chroot "$MOUNTPOINT" efi-readvar -v PK -o /root/secure-boot-backup/old_PK.esl || true
@@ -458,30 +481,6 @@ arch-chroot "$MOUNTPOINT" efi-readvar -v dbx -o /root/secure-boot-backup/old_dbx
 
 # Create the Secure Boot keys
 arch-chroot "$MOUNTPOINT" sbctl create-keys
-
-# Create the PCR signing key
-arch-chroot "$MOUNTPOINT" ukify genkey \
-    --pcr-private-key=/etc/systemd/tpm2-pcr-private-key-initrd.pem \
-    --pcr-public-key=/etc/systemd/tpm2-pcr-public-key-initrd.pem
-
-chmod 600 "$MOUNTPOINT/etc/systemd/tpm2-pcr-private-key-initrd.pem"
-
-# ukify signs the PCR 11 policy inside each UKI.
-# sbctl signs the UKI itself for Secure Boot.
-mkdir -p "$MOUNTPOINT/etc/kernel"
-
-cat > "$MOUNTPOINT/etc/kernel/uki.conf" <<'EOF'
-[UKI]
-SignInitrdPCRs=yes
-
-[PCRSignature:initrd]
-Phases=enter-initrd
-PCRPrivateKey=/etc/systemd/tpm2-pcr-private-key-initrd.pem
-PCRPublicKey=/etc/systemd/tpm2-pcr-public-key-initrd.pem
-EOF
-
-# Rebuild the UKIs with the PCR signature
-arch-chroot "$MOUNTPOINT" mkinitcpio -P
 
 # Sign the systemd-boot copy used by bootctl.
 # bootctl copies the .signed file to the ESP.
@@ -508,12 +507,8 @@ arch-chroot "$MOUNTPOINT" sbctl sign -s /boot/EFI/arch/fallback.efi
 # sbctl verify stays clean and updates re-sign it.
 arch-chroot "$MOUNTPOINT" sbctl sign -s /boot/vmlinuz-linux
 
-# Sign the snapshot addons that already exist
-arch-chroot "$MOUNTPOINT" snapshot-entries
-
-# Check the result
+# Check the result before the irreversible enroll
 arch-chroot "$MOUNTPOINT" sbctl verify
-arch-chroot "$MOUNTPOINT" bootctl status
 
 # Back up the keys in one encrypted file.
 # Copy the file outside the PC after the installation.
@@ -524,30 +519,27 @@ test -f "$MOUNTPOINT/etc/systemd/tpm2-pcr-public-key-initrd.pem"
 test -f "$MOUNTPOINT/etc/kernel/uki.conf"
 test -d "$MOUNTPOINT/root/secure-boot-backup"
 
-arch-chroot "$MOUNTPOINT" tar -czf - \
-    /var/lib/sbctl \
-    /etc/systemd/tpm2-pcr-private-key-initrd.pem \
-    /etc/systemd/tpm2-pcr-public-key-initrd.pem \
-    /etc/kernel/uki.conf \
-    /root/secure-boot-backup \
-    | arch-chroot "$MOUNTPOINT" gpg --pinentry-mode loopback -c --cipher-algo AES256 \
+tar -C "$MOUNTPOINT" -czf - \
+    var/lib/sbctl \
+    etc/systemd/tpm2-pcr-private-key-initrd.pem \
+    etc/systemd/tpm2-pcr-public-key-initrd.pem \
+    etc/kernel/uki.conf \
+    root/secure-boot-backup \
+    | gpg --pinentry-mode loopback -c --cipher-algo AES256 \
     > "$MOUNTPOINT/root/secure-boot-keys.tar.gz.gpg"
 
 chmod 600 "$MOUNTPOINT/root/secure-boot-keys.tar.gz.gpg"
 
 # Check that the backup can be opened
-arch-chroot "$MOUNTPOINT" gpg --pinentry-mode loopback -d /root/secure-boot-keys.tar.gz.gpg \
-    | arch-chroot "$MOUNTPOINT" tar -tzf -
-
-# Enroll the keys in the firmware
-arch-chroot "$MOUNTPOINT" sbctl status || true
+gpg --pinentry-mode loopback -d "$MOUNTPOINT/root/secure-boot-keys.tar.gz.gpg" \
+    | tar -tzf -
 
 # Enroll my keys and the Microsoft keys.
 # Microsoft keys keep Windows and the GPU option ROM working.
 arch-chroot "$MOUNTPOINT" sbctl enroll-keys -i -m
 
-# Sign everything again and check the result
-arch-chroot "$MOUNTPOINT" sbctl sign-all
+# Check the result. Enrolling changed the firmware
+# variables, not the files, so nothing needs re-signing.
 arch-chroot "$MOUNTPOINT" sbctl verify
 arch-chroot "$MOUNTPOINT" sbctl list-enrolled-keys
 arch-chroot "$MOUNTPOINT" bootctl status
