@@ -76,7 +76,7 @@ systemd-cryptenroll --tpm2-device=list
 test -e /dev/tpmrm0 || test -e /dev/tpm0
 
 # Ping
-if ! ping -c 4 ping.archlinux.org >/dev/null 2>&1; then
+if ! ping -c 1 ping.archlinux.org >/dev/null 2>&1; then
     exit 1
 fi
 
@@ -128,9 +128,6 @@ Server = https://mirror.facebook.net/archlinux/$repo/os/$arch
 EOF
 
 # Partitioning
-# Show the disk that is about to be erased.
-lsblk -d -o NAME,MODEL,SIZE "$DISK"
-
 BOOT="${DISK}1"
 ROOT="${DISK}2"
 
@@ -546,8 +543,6 @@ arch-chroot "$MOUNTPOINT" sbctl enroll-keys -i -m
 # Check the result. Enrolling changed the firmware
 # variables, not the files, so nothing needs re-signing.
 arch-chroot "$MOUNTPOINT" sbctl verify
-arch-chroot "$MOUNTPOINT" sbctl list-enrolled-keys
-arch-chroot "$MOUNTPOINT" bootctl status
 
 # TEST: enroll the TPM now, still in the LiveCD boot.
 # PCR 7 checks the Secure Boot state and keys.
