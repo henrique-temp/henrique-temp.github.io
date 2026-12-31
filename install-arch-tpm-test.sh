@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 
-# Install Arch Linux: partition the disk, set up LUKS and
-# Btrfs, build the UKIs and install systemd-boot.
+# Install Arch Linux: partition the disk, set up Btrfs,
+# build the UKIs, install systemd-boot and enroll Secure
+# Boot. LUKS and dual-boot with Windows are switched on
+# or off in system.conf.
 #
 # Run as root in the Arch LiveCD, from the folder holding
 # system.conf and disk.conf, after editing those files.
 # The disk named in disk.conf is erased without asking.
+#
+# Before running it, enable the TPM and put Secure Boot
+# in Setup Mode in the firmware. After the installation,
+# copy /root/secure-boot-keys.tar.gz.gpg outside the PC.
+#
+# TEST COPY: this one also enrolls the TPM in the LUKS
+# volume during the installation, before the first reboot
+# with Secure Boot active. PCR 7 may not match that boot,
+# so the disk may still ask for the LUKS password. If it
+# does, run secure-boot-tpm.sh after logging in.
 
 # Set protections for the following script
 set -euo pipefail
@@ -18,7 +30,6 @@ source ./disk.conf
     -n "$FULLNAME" &&
     -n "$USERNAME" &&
     -n "$USER_PASSWORD" &&
-    -n "$LUKS_PASSWORD" &&
     -n "$HOSTNAME" &&
     -n "$LOCALE" &&
     -n "$TIMEZONE" &&
@@ -26,6 +37,13 @@ source ./disk.conf
     -n "$FONT" &&
     -n "$DISK"
 ]] || exit 1
+
+[[ "$LUKS" == "true" || "$LUKS" == "false" ]] || exit 1
+[[ "$DUAL_BOOT" == "true" || "$DUAL_BOOT" == "false" ]] || exit 1
+
+if [[ "$LUKS" == "true" ]]; then
+    [[ -n "$LUKS_PASSWORD" ]] || exit 1
+fi
 
 # The snapshot-entries package must sit beside this script:
 # Snapper and the boot entries are part of the installation,
@@ -40,6 +58,20 @@ test -f ./snapshot-space-0.1.0.tar.gz
 if [[ "$(cat /sys/firmware/efi/fw_platform_size 2>/dev/null)" != "64" ]]; then
     exit 1
 fi
+
+# Secure Boot is enrolled during the installation, so the
+# firmware must already be in Setup Mode. Check before
+# anything is erased.
+SETUP_MODE=$(od -An -tu1 -j 4 -N 1 \
+    /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c \
+    2>/dev/null || true)
+
+if [[ "$SETUP_MODE" != *"1"* ]]; then
+    exit 1
+fi
+
+# The TPM must already be enabled in the firmware
+test -e /dev/tpmrm0 || test -e /dev/tpm0
 
 # Ping
 if ! ping -c 4 ping.archlinux.org >/dev/null 2>&1; then
@@ -97,40 +129,74 @@ EOF
 # Show the disk that is about to be erased.
 lsblk -d -o NAME,MODEL,SIZE "$DISK"
 
-# Calculate the $ROOT partition size
-ROOT_MIB=$(( $(blockdev --getsize64 "$DISK") / 1024 / 1024 - 1024 - 2 ))
-
-# Create only two partitions
-sgdisk -o \
-	   -n1:0:+1G -t1:EF00 \
-	   -n2:0:+"${ROOT_MIB}"M -t2:8309 \
-	   -p "$DISK"
-
 BOOT="${DISK}1"
 ROOT="${DISK}2"
 
+# The root partition type says whether it holds LUKS
+ROOT_TYPE="8300"
+
+if [[ "$LUKS" == "true" ]]; then
+    ROOT_TYPE="8309"
+fi
+
+if [[ "$DUAL_BOOT" == "true" ]]; then
+    # Calculate the disk size.
+    DISK_MIB=$(( $(blockdev --getsize64 "$DISK") / 1024 / 1024 ))
+    HALF_MIB=$(( (DISK_MIB - 2048 - 16 - 2) / 2 ))
+
+    # Then create the partitions for Windows and Linux
+    sgdisk -o \
+           -n1:0:+1G -t1:EF00 \
+           -n2:0:+"${HALF_MIB}"M -t2:"$ROOT_TYPE" \
+           -n3:0:+16M -t3:0C01 \
+           -n4:0:+"${HALF_MIB}"M -t4:0700 \
+           -n5:0:+1G -t5:2700 \
+           -A 5:set:0 \
+           -A 5:set:63 \
+           -p "$DISK"
+
+    WINDOWS="${DISK}4"
+    RECOVERY="${DISK}5"
+else
+    # Calculate the $ROOT partition size
+    ROOT_MIB=$(( $(blockdev --getsize64 "$DISK") / 1024 / 1024 - 1024 - 2 ))
+
+    # Create only two partitions
+    sgdisk -o \
+           -n1:0:+1G -t1:EF00 \
+           -n2:0:+"${ROOT_MIB}"M -t2:"$ROOT_TYPE" \
+           -p "$DISK"
+fi
 
 partprobe "$DISK"
 udevadm settle
 
-# Cryptsetup
-LUKS_NAME="cryptroot"
+ROOT_DEVICE="$ROOT"
 
-echo -n "$LUKS_PASSWORD" | cryptsetup -q luksFormat -d - --sector-size 4096 "$ROOT"
-echo -n "$LUKS_PASSWORD" | cryptsetup -q open -d - --allow-discards --persistent "$ROOT" "$LUKS_NAME"
+if [[ "$LUKS" == "true" ]]; then
+    # Cryptsetup
+    LUKS_NAME="cryptroot"
 
-LUKS_DEVICE="/dev/mapper/${LUKS_NAME}"
-LUKS_UUID=$(cryptsetup luksUUID "$ROOT")
+    echo -n "$LUKS_PASSWORD" | cryptsetup -q luksFormat -d - --sector-size 4096 "$ROOT"
+    echo -n "$LUKS_PASSWORD" | cryptsetup -q open -d - --allow-discards --persistent "$ROOT" "$LUKS_NAME"
+
+    ROOT_DEVICE="/dev/mapper/${LUKS_NAME}"
+    LUKS_UUID=$(cryptsetup luksUUID "$ROOT")
+fi
 
 # Formatting
 mkfs.fat -F 32 "$BOOT"
-mkfs.btrfs "$LUKS_DEVICE"
+mkfs.btrfs "$ROOT_DEVICE"
 
+if [[ "$DUAL_BOOT" == "true" ]]; then
+    mkfs.ntfs -f "${WINDOWS}"
+    mkfs.ntfs -f "${RECOVERY}"
+fi
 
 # Create Btrfs subvolumes
 MOUNTPOINT="/mnt"
 
-mount "$LUKS_DEVICE" "$MOUNTPOINT"
+mount "$ROOT_DEVICE" "$MOUNTPOINT"
 
 BTRFS_SUBVOLUMES=(
     @:
@@ -153,7 +219,7 @@ umount "$MOUNTPOINT"
 BTRFS_OPTIONS="noatime,compress=zstd:5"
 
 for ITEM in "${BTRFS_SUBVOLUMES[@]}"; do
-    mount -m -o "$BTRFS_OPTIONS",subvol="${ITEM%%:*}" "$LUKS_DEVICE" "${MOUNTPOINT}${ITEM#*:}"
+    mount -m -o "$BTRFS_OPTIONS",subvol="${ITEM%%:*}" "$ROOT_DEVICE" "${MOUNTPOINT}${ITEM#*:}"
 done
 
 mount -m -o umask=0077 "$BOOT" "${MOUNTPOINT}/boot"
@@ -170,8 +236,13 @@ KEYMAP=${KEYMAP}
 FONT=${FONT}
 EOF
 
-echo "HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)" \
-    > "$MOUNTPOINT/etc/mkinitcpio.conf.d/99-hooks.conf"
+if [[ "$LUKS" == "true" ]]; then
+    echo "HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)" \
+        > "$MOUNTPOINT/etc/mkinitcpio.conf.d/99-hooks.conf"
+else
+    echo "HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block filesystems fsck)" \
+        > "$MOUNTPOINT/etc/mkinitcpio.conf.d/99-hooks.conf"
+fi
 
 cat > "$MOUNTPOINT/etc/mkinitcpio.d/linux.preset" <<EOF
 ALL_kver="/boot/vmlinuz-linux"
@@ -183,9 +254,17 @@ fallback_uki="/boot/EFI/arch/fallback.efi"
 fallback_options="-S autodetect"
 EOF
 
-cat > "$MOUNTPOINT/etc/cmdline.d/00-root.conf" <<EOF
-rd.luks.name=$LUKS_UUID=$LUKS_NAME root=$LUKS_DEVICE rootflags=subvol=@ rw
+BTRFS_UUID=$(blkid -s UUID -o value "$ROOT_DEVICE")
+
+if [[ "$LUKS" == "true" ]]; then
+    cat > "$MOUNTPOINT/etc/cmdline.d/00-root.conf" <<EOF
+rd.luks.name=$LUKS_UUID=$LUKS_NAME root=$ROOT_DEVICE rootflags=subvol=@ rw
 EOF
+else
+    cat > "$MOUNTPOINT/etc/cmdline.d/00-root.conf" <<EOF
+root=UUID=$BTRFS_UUID rootflags=subvol=@ rw
+EOF
+fi
 
 # System install
 SYSTEM_PACKAGES=(
@@ -195,7 +274,10 @@ SYSTEM_PACKAGES=(
     sudo
     systemd-ukify
     networkmanager
-    cryptsetup
+    sbctl
+    efitools
+    tpm2-tss
+    gnupg
     btrfs-progs
     snapper
     snap-pac
@@ -205,13 +287,16 @@ SYSTEM_PACKAGES=(
     nano
 )
 
+if [[ "$LUKS" == "true" ]]; then
+    SYSTEM_PACKAGES+=(cryptsetup)
+fi
+
 pacstrap -KP "$MOUNTPOINT" "${SYSTEM_PACKAGES[@]}"
 
 test -f "$MOUNTPOINT/boot/EFI/arch/default.efi"
 test -f "$MOUNTPOINT/boot/EFI/arch/fallback.efi"
 
 # Fstab
-BTRFS_UUID=$(blkid -s UUID -o value "$LUKS_DEVICE")
 BOOT_UUID=$(blkid -s UUID -o value "$BOOT")
 
 cat > "$MOUNTPOINT/etc/fstab" <<EOF
@@ -342,7 +427,7 @@ rm -r "$MOUNTPOINT/.snapshots"
 arch-chroot "$MOUNTPOINT" snapper --no-dbus -c root create-config /
 btrfs subvolume delete "$MOUNTPOINT/.snapshots"
 mkdir "$MOUNTPOINT/.snapshots"
-mount -o "$BTRFS_OPTIONS,subvol=@.snapshots" "$LUKS_DEVICE" "$MOUNTPOINT/.snapshots"
+mount -o "$BTRFS_OPTIONS,subvol=@.snapshots" "$ROOT_DEVICE" "$MOUNTPOINT/.snapshots"
 chmod 750 "$MOUNTPOINT/.snapshots"
 
 # snapshot-entries, from the package beside this script.
@@ -406,6 +491,135 @@ systemctl --root="$MOUNTPOINT" enable \
     snapshot-entries.service \
     arch-update-check.service
 
+
+# Secure Boot, enrolled now instead of after the first
+# boot. Everything runs in the chroot, so sbctl records
+# the paths of the installed system, and arch-chroot
+# gives it the EFI variables of this same firmware.
+arch-chroot "$MOUNTPOINT" systemd-cryptenroll --tpm2-device=list
+
+# Back up the current Secure Boot variables once
+mkdir -p "$MOUNTPOINT/root/secure-boot-backup"
+arch-chroot "$MOUNTPOINT" efi-readvar -v PK -o /root/secure-boot-backup/old_PK.esl || true
+arch-chroot "$MOUNTPOINT" efi-readvar -v KEK -o /root/secure-boot-backup/old_KEK.esl || true
+arch-chroot "$MOUNTPOINT" efi-readvar -v db -o /root/secure-boot-backup/old_db.esl || true
+arch-chroot "$MOUNTPOINT" efi-readvar -v dbx -o /root/secure-boot-backup/old_dbx.esl || true
+
+# Create the Secure Boot keys
+arch-chroot "$MOUNTPOINT" sbctl create-keys
+
+# Create the PCR signing key
+arch-chroot "$MOUNTPOINT" ukify genkey \
+    --pcr-private-key=/etc/systemd/tpm2-pcr-private-key-initrd.pem \
+    --pcr-public-key=/etc/systemd/tpm2-pcr-public-key-initrd.pem
+
+chmod 600 "$MOUNTPOINT/etc/systemd/tpm2-pcr-private-key-initrd.pem"
+
+# ukify signs the PCR 11 policy inside each UKI.
+# sbctl signs the UKI itself for Secure Boot.
+mkdir -p "$MOUNTPOINT/etc/kernel"
+
+cat > "$MOUNTPOINT/etc/kernel/uki.conf" <<'EOF'
+[UKI]
+SignInitrdPCRs=yes
+
+[PCRSignature:initrd]
+Phases=enter-initrd
+PCRPrivateKey=/etc/systemd/tpm2-pcr-private-key-initrd.pem
+PCRPublicKey=/etc/systemd/tpm2-pcr-public-key-initrd.pem
+EOF
+
+# Rebuild the UKIs with the PCR signature
+arch-chroot "$MOUNTPOINT" mkinitcpio -P
+
+# Sign the systemd-boot copy used by bootctl.
+# bootctl copies the .signed file to the ESP.
+arch-chroot "$MOUNTPOINT" sbctl sign -s \
+    -o /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed \
+    /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+
+# Install the signed systemd-boot on the ESP
+arch-chroot "$MOUNTPOINT" bootctl install
+
+# Sign the other boot manager copies on the ESP
+arch-chroot "$MOUNTPOINT" sbctl sign /boot/EFI/BOOT/BOOTX64.EFI
+
+if test -f "$MOUNTPOINT/boot/EFI/systemd/systemd-boot-fallbackx64.efi"; then
+    arch-chroot "$MOUNTPOINT" sbctl sign /boot/EFI/systemd/systemd-boot-fallbackx64.efi
+fi
+
+# Sign the UKIs and save them for future updates
+arch-chroot "$MOUNTPOINT" sbctl sign -s /boot/EFI/arch/default.efi
+arch-chroot "$MOUNTPOINT" sbctl sign -s /boot/EFI/arch/fallback.efi
+
+# The linux package also leaves the bare kernel on the ESP.
+# It is not in the boot path, but sign and save it so
+# sbctl verify stays clean and updates re-sign it.
+arch-chroot "$MOUNTPOINT" sbctl sign -s /boot/vmlinuz-linux
+
+# Sign the snapshot addons that already exist
+arch-chroot "$MOUNTPOINT" snapshot-entries
+
+# Check the result
+arch-chroot "$MOUNTPOINT" sbctl verify
+arch-chroot "$MOUNTPOINT" bootctl status
+
+# Back up the keys in one encrypted file.
+# Copy the file outside the PC after the installation.
+# Save the backup password outside the PC too.
+test -d "$MOUNTPOINT/var/lib/sbctl"
+test -f "$MOUNTPOINT/etc/systemd/tpm2-pcr-private-key-initrd.pem"
+test -f "$MOUNTPOINT/etc/systemd/tpm2-pcr-public-key-initrd.pem"
+test -f "$MOUNTPOINT/etc/kernel/uki.conf"
+test -d "$MOUNTPOINT/root/secure-boot-backup"
+
+arch-chroot "$MOUNTPOINT" tar -czf - \
+    /var/lib/sbctl \
+    /etc/systemd/tpm2-pcr-private-key-initrd.pem \
+    /etc/systemd/tpm2-pcr-public-key-initrd.pem \
+    /etc/kernel/uki.conf \
+    /root/secure-boot-backup \
+    | arch-chroot "$MOUNTPOINT" gpg --pinentry-mode loopback -c --cipher-algo AES256 \
+    > "$MOUNTPOINT/root/secure-boot-keys.tar.gz.gpg"
+
+chmod 600 "$MOUNTPOINT/root/secure-boot-keys.tar.gz.gpg"
+
+# Check that the backup can be opened
+arch-chroot "$MOUNTPOINT" gpg --pinentry-mode loopback -d /root/secure-boot-keys.tar.gz.gpg \
+    | arch-chroot "$MOUNTPOINT" tar -tzf -
+
+# Enroll the keys in the firmware
+arch-chroot "$MOUNTPOINT" sbctl status || true
+
+# Enroll my keys and the Microsoft keys.
+# Microsoft keys keep Windows and the GPU option ROM working.
+arch-chroot "$MOUNTPOINT" sbctl enroll-keys -i -m
+
+# Sign everything again and check the result
+arch-chroot "$MOUNTPOINT" sbctl sign-all
+arch-chroot "$MOUNTPOINT" sbctl verify
+arch-chroot "$MOUNTPOINT" sbctl list-enrolled-keys
+arch-chroot "$MOUNTPOINT" bootctl status
+
+# TEST: enroll the TPM now, still in the LiveCD boot.
+# PCR 7 checks the Secure Boot state and keys.
+# The signed PCR 11 policy checks the UKI.
+# The initrd policy reference only allows unlocking in
+# the initrd. No PIN: the TPM unlocks by itself.
+if [[ "$LUKS" == "true" ]]; then
+    echo -n "$LUKS_PASSWORD" | arch-chroot "$MOUNTPOINT" systemd-cryptenroll \
+        --wipe-slot=tpm2 \
+        --tpm2-device=auto \
+        --tpm2-pcrs=7 \
+        --tpm2-public-key=/etc/systemd/tpm2-pcr-public-key-initrd.pem \
+        --tpm2-public-key-pcrs=11 \
+        --tpm2-public-key-policyref=initrd \
+        --tpm2-with-pin=no \
+        "$ROOT"
+
+    arch-chroot "$MOUNTPOINT" systemd-cryptenroll "$ROOT"
+fi
+
 # Snapshot 1: the exact state of the system as installed,
 # made and pinned by the programs themselves, so the format
 # lives in one place. Pinning also reconciles the boot
@@ -417,8 +631,9 @@ arch-chroot "$MOUNTPOINT" snapshot-entries pin 1 "Fresh install"
 # Unmount $MOUNTPOINT
 umount -R "$MOUNTPOINT"
 
-# Close $LUKS_NAME
-cryptsetup close "$LUKS_NAME"
+if [[ "$LUKS" == "true" ]]; then
+    cryptsetup close "$LUKS_NAME"
+fi
 
 exit 0
 

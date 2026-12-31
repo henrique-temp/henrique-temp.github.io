@@ -481,7 +481,7 @@ footer p { max-width: 460px; margin: 0; }
 <span class="p">$</span> cd arch-scripts</pre>
                 </div>
                 <div class="stats">
-                    <div class="stat"><strong>4</strong><span>variants</span></div>
+                    <div class="stat"><strong>1</strong><span>installer</span></div>
                     <div class="stat"><strong>8</strong><span>subvolumes</span></div>
                     <div class="stat"><strong>5</strong><span>utilities</span></div>
                     <div class="stat"><strong>1</strong><span>driver</span></div>
@@ -526,17 +526,17 @@ footer p { max-width: 460px; margin: 0; }
                 <a class="package" href="arch-scripts.tar.gz">
                     <small>Complete set</small>
                     <strong>arch-scripts.tar.gz</strong>
-                    <span>Installers, configuration, post-install scripts and all five utilities.</span>
+                    <span>Installer, TPM test copy, configuration, post-install scripts and all five utilities.</span>
                 </a>
                 <a class="package" href="installation.tar.gz">
                     <small>Installation</small>
                     <strong>installation.tar.gz</strong>
-                    <span>system.conf, disk.conf, the installation variants and the utilities they install.</span>
+                    <span>system.conf, disk.conf, install-arch.sh, its TPM test copy and the utilities they install.</span>
                 </a>
                 <a class="package" href="secure-boot.tar.gz">
                     <small>Secure Boot</small>
                     <strong>secure-boot.tar.gz</strong>
-                    <span>disk.conf and the Secure Boot, TPM and recovery-key scripts.</span>
+                    <span>disk.conf and the TPM, recovery-key and status scripts. Secure Boot enrollment is in the installer.</span>
                 </a>
             </div>
         </div>
@@ -548,46 +548,36 @@ footer p { max-width: 460px; margin: 0; }
             <div><div class="section-kicker">LiveCD</div><h2>Installation</h2></div>
         </div>
         <div>
-            <p class="section-lede">Boot the Arch LiveCD, connect to the internet and download <code>system.conf</code>, <code>disk.conf</code> and the variant you want. The only difference between the variants is encryption and dual-booting with Windows.</p>
+            <p class="section-lede">Boot the Arch LiveCD, connect to the internet and download <code>system.conf</code>, <code>disk.conf</code> and <code>install-arch.sh</code>. LUKS and dual-boot are two switches in <code>system.conf</code>, and Secure Boot is enrolled during the installation.</p>
             <div class="manifest">
                 <article class="manifest-row">
                     <span class="tag">Config</span>
                     <h3><a href="system.conf">system.conf</a></h3>
-                    <p>The variables: name, username, passwords, hostname, locale. Edit this file before running anything.</p>
+                    <p>The variables: name, username, passwords, hostname, locale, and the <code>LUKS</code> and <code>DUAL_BOOT</code> switches. Edit this file before running anything.</p>
                 </article>
                 <article class="manifest-row">
                     <span class="tag">Config</span>
                     <h3><a href="disk.conf">disk.conf</a></h3>
                     <p>One line: the disk to erase and install on. The Secure Boot scripts read it later, so it stays useful after the installation.</p>
                 </article>
-                <article class="manifest-row">
-                    <span class="tag">Arch only</span>
-                    <h3><a href="install-btrfs.sh">install-btrfs.sh</a></h3>
-                    <p>Arch only, no encryption.</p>
-                </article>
-                <article class="manifest-row">
-                    <span class="tag">Dual-boot</span>
-                    <h3><a href="install-btrfs-dual-boot.sh">install-btrfs-dual-boot.sh</a></h3>
-                    <p>Arch and Windows, no encryption. The disk is split in half, with the MSR and recovery partitions already created and formatted.</p>
-                </article>
-                <article class="manifest-row">
-                    <span class="tag">Arch only · LUKS</span>
-                    <h3><a href="install-btrfs-luks.sh">install-btrfs-luks.sh</a></h3>
-                    <p>Arch only, with LUKS encryption.</p>
-                </article>
                 <article class="manifest-row featured">
-                    <span class="tag">My variant · Dual-boot · LUKS</span>
-                    <h3><a href="install-btrfs-luks-dual-boot.sh">install-btrfs-luks-dual-boot.sh</a></h3>
-                    <p>Arch and Windows, with LUKS encryption. Install Arch first and Windows after.</p>
+                    <span class="tag">Installer · Secure Boot included</span>
+                    <h3><a href="install-arch.sh">install-arch.sh</a></h3>
+                    <p>One installer for every combination: LUKS on or off, dual-boot on or off. It creates and enrolls the Secure Boot keys, signs the boot files and backs the keys up in one encrypted file. The firmware must be in Setup Mode before it starts; it checks that before erasing anything.</p>
+                </article>
+                <article class="manifest-row">
+                    <span class="tag">Test copy · TPM during install</span>
+                    <h3><a href="install-arch-tpm-test.sh">install-arch-tpm-test.sh</a></h3>
+                    <p>The same installer, plus one experiment: it also enrolls the TPM in the LUKS volume during the installation, before the first reboot with Secure Boot active. PCR 7 may not match that boot, so the disk may still ask for the password; if it does, run <code>secure-boot-tpm.sh</code> after logging in.</p>
                 </article>
             </div>
             <div class="term">
                 <div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div>
                 <pre><span class="p">$</span> curl -O https://henrique-temp.github.io/system.conf
 <span class="p">$</span> curl -O https://henrique-temp.github.io/disk.conf
-<span class="p">$</span> curl -O https://henrique-temp.github.io/install-btrfs-luks-dual-boot.sh
+<span class="p">$</span> curl -O https://henrique-temp.github.io/install-arch.sh
 <span class="p">$</span> vim system.conf disk.conf
-<span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre>
+<span class="p">$</span> bash install-arch.sh</pre>
             </div>
             <div class="warn"><strong>Check the disk twice.</strong> The script erases the whole disk named in disk.conf without asking for confirmation. It shows the model and size before starting, but it does not ask anything. Your filled-in system.conf holds your passwords and should never be uploaded anywhere; after the installation it can be deleted. disk.conf is the one worth keeping.</div>
         </div>
@@ -602,10 +592,9 @@ footer p { max-width: 460px; margin: 0; }
             <p class="section-lede">Download the remaining scripts and run them in this order. None of them needs editing, and none runs with sudo in front. The one-liner from the top of the page works here too: downloading the whole package again brings every script at once, disk.conf included.</p>
             <div class="term">
                 <div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div>
-                <pre><span class="p">$</span> for f in secure-boot-enroll.sh secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
+                <pre><span class="p">$</span> for f in secure-boot-tpm.sh secure-boot-recovery-key.sh setup-nvidia.sh setup-base.sh setup-umbriel.sh setup-dev.sh setup-gaming.sh; do curl -O "https://henrique-temp.github.io/$f"; done</pre>
             </div>
             <ol class="timeline">
-                <li><p><a href="secure-boot-enroll.sh"><code>secure-boot-enroll.sh</code></a> — creates the Secure Boot keys, signs the boot files, backs the keys up in one encrypted file and enrolls them in the firmware. Put the firmware in Setup Mode before installing Arch, copy the backup outside the PC when it finishes, then reboot.</p></li>
                 <li><p><a href="secure-boot-tpm.sh"><code>secure-boot-tpm.sh</code></a> — enrolls the TPM in the LUKS volume, with no PIN. Run it again to repair the TPM slot after a firmware, Secure Boot or Windows change.</p></li>
                 <li><p><a href="secure-boot-recovery-key.sh"><code>secure-boot-recovery-key.sh</code></a> — creates a recovery key for the LUKS volume. Save it outside the PC.</p></li>
                 <li><p><a href="secure-boot-status.sh"><code>secure-boot-status.sh</code></a> — shows the Secure Boot, TPM and LUKS state. Installs nothing; run it any time.</p></li>
@@ -617,8 +606,7 @@ footer p { max-width: 460px; margin: 0; }
             </ol>
             <div class="term">
                 <div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div>
-                <pre><span class="p">$</span> bash secure-boot-enroll.sh
-<span class="c"># copy the backup outside the PC, reboot, then:</span>
+                <pre><span class="c"># copy /root/secure-boot-keys.tar.gz.gpg outside the PC, then:</span>
 <span class="p">$</span> bash secure-boot-tpm.sh
 <span class="p">$</span> bash secure-boot-recovery-key.sh
 <span class="p">$</span> bash setup-nvidia.sh
@@ -635,10 +623,11 @@ footer p { max-width: 460px; margin: 0; }
             <div><div class="section-kicker">Specification</div><h2>What the installation does</h2></div>
         </div>
         <div class="spec">
-            <article class="spec-row"><h3>Partitions</h3><p>1 GiB ESP and a Btrfs root; dual-boot variants split the disk in half and pre-create the Windows and recovery partitions.</p></article>
+            <article class="spec-row"><h3>Partitions</h3><p>1 GiB ESP and a Btrfs root, encrypted when <code>LUKS</code> is on; with <code>DUAL_BOOT</code> on, the disk is split in half and the Windows and recovery partitions are pre-created.</p></article>
             <article class="spec-row"><h3>Subvolumes</h3><p><code>@</code>, <code>@home</code>, <code>@cache</code>, <code>@flatpak</code>, <code>@machines</code>, <code>@portables</code>, <code>@log</code> and <code>@.snapshots</code>, mounted with <code>noatime,compress=zstd:5</code>.</p></article>
             <article class="spec-row"><h3>Boot</h3><p>UKIs at <code>/EFI/arch/default.efi</code> and <code>/EFI/arch/fallback.efi</code>, with explicit systemd-boot entries for the main system, the fallback and the snapshots. Nothing is auto-discovered. This is a personal, opinionated setup; read the scripts before running them.</p></article>
             <article class="spec-row"><h3>Snapshots</h3><p>Snapper and snap-pac from the first boot, managed by the <code>snapshot-entries</code> program installed from the package beside the installer. Snapshot 1 is the system as installed, pinned; pin any other with <code>snapshot-entries pin N name</code>. Also installed: <code>esp-backup</code>, to copy and restore the ESP, and <code>arch-update</code>, pacman -Syu with a pinned snapshot and a checked next boot.</p></article>
+            <article class="spec-row"><h3>Secure Boot</h3><p>Enrolled by the installer itself: own keys plus Microsoft keys, signed systemd-boot and UKIs, PCR 11 policy signed inside each UKI, and the keys backed up in <code>/root/secure-boot-keys.tar.gz.gpg</code>. The TPM is enrolled after the first reboot, when PCR 7 already measures the active Secure Boot policy.</p></article>
             <article class="spec-row"><h3>Base system</h3><p>NetworkManager with systemd-resolved, sudo for the wheel group and the services I use from the first boot.</p></article>
             <article class="spec-row"><h3>User</h3><p>Created from system.conf, root password locked, emergency and rescue reachable without a root password.</p></article>
         </div>
@@ -658,22 +647,18 @@ footer p { max-width: 460px; margin: 0; }
                     <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
 <span class="p">$</span> cd arch-scripts</pre></div>
                 </li>
-                <li>Edit <code>system.conf</code> with your name, username and passwords, and <code>disk.conf</code> with the right disk. Check the disk twice: it will be erased without asking.</li>
-                <li>Run the installation variant you want, for example:
-                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash install-btrfs-luks-dual-boot.sh</pre></div>
+                <li>Edit <code>system.conf</code> with your name, username, passwords and the <code>LUKS</code> and <code>DUAL_BOOT</code> switches, and <code>disk.conf</code> with the right disk. Check the disk twice: it will be erased without asking.</li>
+                <li>Run the installer. It asks for the password of the encrypted Secure Boot key backup near the end:
+                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">livecd</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash install-arch.sh</pre></div>
                 </li>
-                <li>Reboot into the installed system and log in as your user.</li>
+                <li>Reboot into the installed system and log in as your user. Secure Boot may already be enabled; if it is not, enable it in the firmware now. With LUKS on, the disk still asks for its password at this point, and that is expected.</li>
                 <li>Download and extract the scripts again, the same way:
                     <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> curl https://henrique-temp.github.io/arch-scripts.tar.gz | tar -xz
 <span class="p">$</span> cd arch-scripts</pre></div>
                 </li>
                 <li>Edit <code>disk.conf</code> so the Secure Boot scripts read the right disk. system.conf is not needed from here on.</li>
                 <li>Snapper and the snapshot boot entries are already installed: snapshot 1 is the freshly installed system, pinned, and the menu reconciles itself on every boot and every snapshot change.</li>
-                <li>Enroll the Secure Boot keys:
-                    <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash secure-boot-enroll.sh</pre></div>
-                </li>
-                <li>Copy the encrypted backup of the keys outside the PC, and keep its password outside the PC too.</li>
-                <li>Reboot. Secure Boot may already be enabled; if it is not, enable it in the firmware now. The disk still asks for the LUKS password at this point, and that is expected.</li>
+                <li>Copy the encrypted backup of the Secure Boot keys, <code>/root/secure-boot-keys.tar.gz.gpg</code>, outside the PC, and keep its password outside the PC too.</li>
                 <li>Enroll the TPM and create the recovery key:
                     <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash secure-boot-tpm.sh
 <span class="p">$</span> bash secure-boot-recovery-key.sh</pre></div>
@@ -688,7 +673,7 @@ footer p { max-width: 460px; margin: 0; }
                 <li>Optional: install a desktop. For Umbriel:
                     <div class="term"><div class="term-bar"><span class="term-mark"></span><span class="term-title">arch</span><button class="copy" type="button">copy</button></div><pre><span class="p">$</span> bash setup-umbriel.sh</pre></div>
                 </li>
-                <li>On a dual-boot variant, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
+                <li>With <code>DUAL_BOOT</code> on, install Windows only now, after Arch. The installer reuses the Windows and recovery partitions that are already there.</li>
             </ol>
         </div>
     </section>
