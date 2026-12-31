@@ -607,7 +607,14 @@ arch-chroot "$MOUNTPOINT" bootctl status
 # The initrd policy reference only allows unlocking in
 # the initrd. No PIN: the TPM unlocks by itself.
 if [[ "$LUKS" == "true" ]]; then
-    echo -n "$LUKS_PASSWORD" | arch-chroot "$MOUNTPOINT" systemd-cryptenroll \
+    # systemd-cryptenroll ignores a piped passphrase and
+    # asks through the ask-password agent instead, so hand
+    # it the password as a key file and delete it either way.
+    echo -n "$LUKS_PASSWORD" > "$MOUNTPOINT/root/luks-password"
+    chmod 600 "$MOUNTPOINT/root/luks-password"
+
+    if arch-chroot "$MOUNTPOINT" systemd-cryptenroll \
+        --unlock-key-file=/root/luks-password \
         --wipe-slot=tpm2 \
         --tpm2-device=auto \
         --tpm2-pcrs=7 \
@@ -615,7 +622,12 @@ if [[ "$LUKS" == "true" ]]; then
         --tpm2-public-key-pcrs=11 \
         --tpm2-public-key-policyref=initrd \
         --tpm2-with-pin=no \
-        "$ROOT"
+        "$ROOT"; then
+        rm "$MOUNTPOINT/root/luks-password"
+    else
+        rm "$MOUNTPOINT/root/luks-password"
+        exit 1
+    fi
 
     arch-chroot "$MOUNTPOINT" systemd-cryptenroll "$ROOT"
 fi
