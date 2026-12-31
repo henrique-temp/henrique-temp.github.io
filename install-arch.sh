@@ -608,7 +608,12 @@ arch-chroot "$MOUNTPOINT" snapshot-entries pin 1 "Fresh install"
 umount -R "$MOUNTPOINT"
 
 if [[ "$LUKS" == "true" ]]; then
-    cryptsetup close "$LUKS_NAME"
+    # The mapper can stay busy for a moment after unmounting
+    # while udev still holds it. Settle, then fall back to a
+    # deferred close instead of failing a finished install.
+    sync
+    udevadm settle
+    cryptsetup close "$LUKS_NAME" || cryptsetup close --deferred "$LUKS_NAME"
 fi
 
 exit 0
