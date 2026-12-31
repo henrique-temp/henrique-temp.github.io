@@ -684,32 +684,32 @@ footer p { max-width: 460px; margin: 0; }
             <div><div class="section-kicker">Installed with Arch</div><h2>Utilities</h2></div>
         </div>
         <div>
-            <p class="section-lede">Five small programs the installer puts in place before the first snapshot, so snapshot 1 already contains them. Each also stands alone: download the package, unpack it, run <code>sudo bash install.sh</code>. Every one has a manpage.</p>
+            <p class="section-lede">Five small programs the installer puts in place before the first snapshot, so snapshot 1 already contains them. Each also stands alone: its package mirrors the root filesystem, so unpacking it over <code>/</code> puts every file in place. Every one has a manpage.</p>
             <div class="utility-list">
                 <article class="utility">
-                    <h3>snapshot-entries</h3><span class="version">v0.5.4</span>
+                    <h3>snapshot-entries</h3><span class="version">v0.6.0</span>
                     <p>systemd-boot entries for the newest Snapper snapshots, each booting the same UKI with a signed cmdline addon. Pin a snapshot with a name and it keeps its entry; boot-once boots one snapshot once.</p>
-                    <a class="download" href="snapshot-entries-0.5.4.tar.gz">Download .tar.gz</a>
+                    <a class="download" href="snapshot-entries-0.6.0.tar.gz">Download .tar.gz</a>
                 </article>
                 <article class="utility">
-                    <h3>esp-backup</h3><span class="version">v0.2.0</span>
+                    <h3>esp-backup</h3><span class="version">v0.3.0</span>
                     <p>copy the ESP, restore the ESP: UKIs, loader.conf, boot entries and signed addons. The half of the boot that lives outside Btrfs.</p>
-                    <a class="download" href="esp-backup-0.2.0.tar.gz">Download .tar.gz</a>
+                    <a class="download" href="esp-backup-0.3.0.tar.gz">Download .tar.gz</a>
                 </article>
                 <article class="utility">
-                    <h3>arch-update</h3><span class="version">v0.3.2</span>
+                    <h3>arch-update</h3><span class="version">v0.4.0</span>
                     <p>pacman -Syu with a safety net: Arch news first, a pinned snapshot before, and the next boot checked. A good boot releases the pin; a bad one leaves the boot-once command at login.</p>
-                    <a class="download" href="arch-update-0.3.2.tar.gz">Download .tar.gz</a>
+                    <a class="download" href="arch-update-0.4.0.tar.gz">Download .tar.gz</a>
                 </article>
                 <article class="utility">
-                    <h3>arch-doctor</h3><span class="version">v0.2.1</span>
+                    <h3>arch-doctor</h3><span class="version">v0.3.0</span>
                     <p>one screen of system health: Secure Boot, signed boot files, entries, ESP space, snapshots, failed units, network and drift, each with a verdict.</p>
-                    <a class="download" href="arch-doctor-0.2.1.tar.gz">Download .tar.gz</a>
+                    <a class="download" href="arch-doctor-0.3.0.tar.gz">Download .tar.gz</a>
                 </article>
                 <article class="utility">
-                    <h3>snapshot-space</h3><span class="version">v0.1.0</span>
+                    <h3>snapshot-space</h3><span class="version">v0.2.0</span>
                     <p>what the snapshots hold: root and ESP usage, every snapshot with its pinned state, and exclusive space when Btrfs quotas are on.</p>
-                    <a class="download" href="snapshot-space-0.1.0.tar.gz">Download .tar.gz</a>
+                    <a class="download" href="snapshot-space-0.2.0.tar.gz">Download .tar.gz</a>
                 </article>
             </div>
         </div>
