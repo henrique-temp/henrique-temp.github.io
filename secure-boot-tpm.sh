@@ -3,7 +3,7 @@
 # Enroll the TPM in the LUKS volume. No PIN: the TPM
 # unlocks the disk by itself.
 #
-# Run after secure-boot-enroll.sh and a reboot with
+# Run after install-arch.sh and a reboot with
 # Secure Boot enabled. Run it again to repair the TPM
 # slot after a firmware, Secure Boot or Windows change.
 
