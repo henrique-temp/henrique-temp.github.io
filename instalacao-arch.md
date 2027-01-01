@@ -498,10 +498,9 @@ As UKIs já nasceram com a assinatura de PCR na rodada do pacstrap. Assine tudo 
 sbctl sign -s \
     -o /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed \
     /usr/lib/systemd/boot/efi/systemd-bootx64.efi
-sbctl sign -s \
-    /boot/EFI/Linux/arch/default.efi \
-    /boot/EFI/Linux/arch/fallback.efi \
-    /boot/vmlinuz-linux
+sbctl sign -s /boot/EFI/Linux/arch/default.efi
+sbctl sign -s /boot/EFI/Linux/arch/fallback.efi
+sbctl sign -s /boot/vmlinuz-linux
 bootctl install
 ```
 
