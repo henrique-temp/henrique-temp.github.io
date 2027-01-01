@@ -123,8 +123,8 @@ wipefs -a "$BOOT" "$ROOT" # Limpa assinaturas antigas das partições novas
 
 LUKS_NAME="cryptroot"
 
-cryptsetup -q luksFormat --sector-size 4096 "$ROOT"
-cryptsetup -q open --allow-discards --persistent "$ROOT" "$LUKS_NAME"
+cryptsetup luksFormat --sector-size 4096 "$ROOT"
+cryptsetup open --allow-discards --persistent "$ROOT" "$LUKS_NAME"
 
 LUKS_DEVICE="/dev/mapper/${LUKS_NAME}"
 LUKS_UUID=$(cryptsetup luksUUID "$ROOT") # Será importante mais tarde
@@ -158,8 +158,8 @@ wipefs -a "$BOOT" "$ROOT" "$WINDOWS" "$RECOVERY" # Limpa assinaturas antigas das
 
 LUKS_NAME="cryptroot"
 
-cryptsetup -q luksFormat --sector-size 4096 "$ROOT"
-cryptsetup -q open --allow-discards --persistent "$ROOT" "$LUKS_NAME"
+cryptsetup luksFormat --sector-size 4096 "$ROOT"
+cryptsetup open --allow-discards --persistent "$ROOT" "$LUKS_NAME"
 
 LUKS_DEVICE="/dev/mapper/${LUKS_NAME}"
 LUKS_UUID=$(cryptsetup luksUUID "$ROOT") # Será importante mais tarde
