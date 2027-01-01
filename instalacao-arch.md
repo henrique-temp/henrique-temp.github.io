@@ -295,6 +295,27 @@ UUID=00000000-0000-0000-0000-000000000000 /.snapshots btrfs noatime,compress=zst
 UUID=0000-0000 /boot vfat umask=0077 0 2
 ```
 
+### Rede
+
+```bash
+mkdir -p /mnt/etc/NetworkManager/conf.d
+vim /mnt/etc/NetworkManager/conf.d/dns.conf
+```
+
+No arquivo, adicione:
+
+```ini
+[main]
+dns=systemd-resolved
+```
+
+E escreva o `resolv.conf` do sistema instalado com o endereço do stub do `systemd-resolved`. Isso é feito agora, antes do chroot, porque lá dentro o `arch-chroot` monta o `resolv.conf` do ambiente live por cima desse caminho para o DNS funcionar durante a instalação; ao sair do chroot, o arquivo escrito aqui volta a aparecer:
+
+```bash
+rm /mnt/etc/resolv.conf
+echo "nameserver 127.0.0.53" > /mnt/etc/resolv.conf
+```
+
 ## Chroot
 
 ```bash
@@ -357,22 +378,6 @@ O documento deve ficar assim:
 ff02::1    ip6-allnodes
 ff02::2    ip6-allrouters
 ```
-
-#### Rede
-
-```bash
-mkdir -p /etc/NetworkManager/conf.d
-vim /etc/NetworkManager/conf.d/dns.conf
-```
-
-No arquivo, adicione:
-
-```ini
-[main]
-dns=systemd-resolved
-```
-
-Se você não configurou o mirrorlist automático, [pule para a seção seguinte](#usuário).
 
 #### Reflector
 
@@ -575,12 +580,8 @@ O `fstrim.timer` cuida do TRIM periódico da ESP e das partições NTFS; o Btrfs
 
 ## Finalização
 
-Saia do chroot e escreva o `resolv.conf` do sistema instalado com o endereço do stub do `systemd-resolved`. Isso fica para depois da saída porque, dentro do chroot, o `arch-chroot` monta o `resolv.conf` do ambiente live por cima desse caminho para o DNS funcionar durante a instalação:
-
 ```bash
 exit
-rm /mnt/etc/resolv.conf
-echo "nameserver 127.0.0.53" > /mnt/etc/resolv.conf
 umount -R /mnt
 cryptsetup close "$LUKS_NAME"
 reboot
