@@ -98,7 +98,7 @@ echo "$DISK" # Confira se é mesmo o disco que será apagado
 sgdisk --zap-all $DISK # Caso precise, limpe o disco
 ```
 
-Os tamanhos das partições são calculados em MiB inteiros de propósito: assim, a partição do LUKS nasce múltipla de 4096 bytes e aceita o `--sector-size 4096` sem problema.
+A ESP tem 2 GiB, bem mais que o mínimo: além do systemd-boot, das UKIs principal e de fallback e, no dual-boot, do Windows Boot Manager, ela guarda cópias da UKI dos snapshots pinnados com `--keep-uki` no guia do Snapper, para o kernel bootar pareado com os módulos da raiz da época. Os tamanhos das partições são calculados em MiB inteiros de propósito: assim, a partição do LUKS nasce múltipla de 4096 bytes e aceita o `--sector-size 4096` sem problema.
 
 O LUKS é aberto com `--allow-discards --persistent`, e a decisão é manter assim: sem essa flag, o dm-crypt bloqueia o TRIM e nem o discard assíncrono do Btrfs nem o `fstrim.timer` alcançam o SSD, o que cobra em desempenho de escrita conforme o disco enche. O custo é que quem ler o disco cru vê quais blocos estão livres e quais estão ocupados, o que pode revelar o sistema de arquivos e padrões de uso, mas não o conteúdo. Como não há objetivo de negação plausível aqui e o header do LUKS já fica visível no início da partição, o TRIM vale mais que esse vazamento; ele ainda ajuda a apagar headers antigos quando senhas ou slots forem revogados. A flag fica gravada no header pelo `--persistent` e pode ser mudada depois sem reinstalar, mas bloco já descartado não volta.
 
@@ -112,10 +112,10 @@ Neste trecho, é importante levar em consideração se a instalação será para
 ### Single-boot
 
 ```bash
-ROOT_MIB=$(( $(blockdev --getsize64 "$DISK") / 1024 / 1024 - 1024 - 2 ))
+ROOT_MIB=$(( $(blockdev --getsize64 "$DISK") / 1024 / 1024 - 2048 - 2 ))
 
 sgdisk -o \
-        -n1:0:+1G -t1:EF00 \
+        -n1:0:+2G -t1:EF00 \
         -n2:0:+"${ROOT_MIB}"M -t2:8309 \
         -p "$DISK"
 
@@ -140,10 +140,10 @@ mkfs.btrfs "$LUKS_DEVICE"
 
 ```bash
 DISK_MIB=$(( $(blockdev --getsize64 "$DISK") / 1024 / 1024 ))
-HALF_MIB=$(( (DISK_MIB - 2048 - 16 - 2) / 2 ))
+HALF_MIB=$(( (DISK_MIB - 3072 - 16 - 2) / 2 ))
 
 sgdisk -o \
-        -n1:0:+1G -t1:EF00 \
+        -n1:0:+2G -t1:EF00 \
         -n2:0:+"${HALF_MIB}"M -t2:8309 \
         -n3:0:+16M -t3:0C01 \
         -n4:0:+"${HALF_MIB}"M -t4:0700 \
