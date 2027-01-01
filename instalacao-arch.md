@@ -372,12 +372,6 @@ No arquivo, adicione:
 dns=systemd-resolved
 ```
 
-Depois, rode:
-
-```bash
-ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
-```
-
 Se você não configurou o mirrorlist automático, [pule para a seção seguinte](#usuário).
 
 #### Reflector
@@ -567,11 +561,12 @@ Se o cadastro falhar aqui, não há dano: o firmware continua em Setup Mode com 
 ### Serviços essenciais do systemd
 
 ```bash
+# O reflector.timer só entra se o mirrorlist automático tiver sido usado
 systemctl enable btrfs-scrub@-.timer \
                  fstrim.timer \
                  systemd-timesyncd.service \
                  NetworkManager.service \
-                 reflector.timer \ # Somente se tiver usado o mirrorlist automático
+                 reflector.timer \
                  systemd-resolved.service \
                  systemd-boot-update.service
 ```
@@ -580,8 +575,11 @@ O `fstrim.timer` cuida do TRIM periódico da ESP e das partições NTFS; o Btrfs
 
 ## Finalização
 
+Saia do chroot e aponte o `resolv.conf` do sistema instalado para o stub do `systemd-resolved`. Isso fica para depois da saída porque, dentro do chroot, o `arch-chroot` monta o `resolv.conf` do ambiente live por cima desse caminho para o DNS funcionar durante a instalação:
+
 ```bash
 exit
+ln -sf /run/systemd/resolve/stub-resolv.conf /mnt/etc/resolv.conf
 umount -R /mnt
 cryptsetup close "$LUKS_NAME"
 reboot
