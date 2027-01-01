@@ -337,12 +337,6 @@ No arquivo, adicione:
 dns=systemd-resolved
 ```
 
-E escreva o `resolv.conf` do sistema instalado com o endereço do stub do `systemd-resolved`. Isso é feito agora, antes do chroot, porque lá dentro o `arch-chroot` monta o `resolv.conf` do ambiente live por cima desse caminho para o DNS funcionar durante a instalação; ao sair do chroot, o arquivo escrito aqui volta a aparecer:
-
-```bash
-rm /mnt/etc/resolv.conf
-echo "nameserver 127.0.0.53" > /mnt/etc/resolv.conf
-```
 
 ## Chroot
 
