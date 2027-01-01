@@ -211,6 +211,8 @@ mount -m -o umask=0077 "$BOOT" "/mnt/boot"
 mkdir -p /mnt/etc/mkinitcpio.conf.d
 mkdir -p /mnt/etc/mkinitcpio.d
 mkdir -p /mnt/etc/cmdline.d
+mkdir -p /mnt/etc/kernel
+mkdir -p /mnt/etc/systemd
 mkdir -p /mnt/boot/EFI/Linux/arch
 ```
 
@@ -261,6 +263,32 @@ E, por fim, o **cmdline** que será usado pelo mkinitcpio.
 
 ```bash
 echo -e "rd.luks.name=$LUKS_UUID=$LUKS_NAME root=$LUKS_DEVICE rootflags=subvol=@ rw" > /mnt/etc/cmdline.d/00-root.conf
+```
+
+### Assinatura de PCR das UKIs
+
+A chave de assinatura de PCR que o guia do TPM 2.0 vai usar também nasce agora, gerada com o `openssl` do ambiente live, junto com a configuração do `ukify`. Assim, as UKIs geradas durante o pacstrap já nascem com a política de PCR 11 assinada, sem uma segunda rodada do `mkinitcpio` depois. Quem assina a UKI para o Secure Boot é o `sbctl`, mais adiante; o `ukify` só assina a política de PCR.
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 \
+    -out /mnt/etc/systemd/tpm2-pcr-private-key-initrd.pem
+chmod 600 /mnt/etc/systemd/tpm2-pcr-private-key-initrd.pem
+openssl rsa -pubout \
+    -in /mnt/etc/systemd/tpm2-pcr-private-key-initrd.pem \
+    -out /mnt/etc/systemd/tpm2-pcr-public-key-initrd.pem
+vim /mnt/etc/kernel/uki.conf
+```
+
+E no arquivo:
+
+```ini
+[UKI]
+SignInitrdPCRs=yes
+
+[PCRSignature:initrd]
+Phases=enter-initrd
+PCRPrivateKey=/etc/systemd/tpm2-pcr-private-key-initrd.pem
+PCRPublicKey=/etc/systemd/tpm2-pcr-public-key-initrd.pem
 ```
 
 ## Instalação do sistema
@@ -457,34 +485,16 @@ passwd -l root
 
 ### Bootloader e Secure Boot
 
-Antes de instalar o bootloader, criamos as chaves do Secure Boot e a chave de assinatura de PCR que o guia do TPM 2.0 vai usar. Confira antes se o firmware está mesmo em Setup Mode:
+Antes de instalar o bootloader, criamos as chaves do Secure Boot. Confira antes se o firmware está mesmo em Setup Mode:
 
 ```bash
 sbctl status
 sbctl create-keys
-ukify genkey \
-    --pcr-private-key=/etc/systemd/tpm2-pcr-private-key-initrd.pem \
-    --pcr-public-key=/etc/systemd/tpm2-pcr-public-key-initrd.pem
-chmod 600 /etc/systemd/tpm2-pcr-private-key-initrd.pem
-vim /etc/kernel/uki.conf
 ```
 
-E no arquivo:
-
-```ini
-[UKI]
-SignInitrdPCRs=yes
-
-[PCRSignature:initrd]
-Phases=enter-initrd
-PCRPrivateKey=/etc/systemd/tpm2-pcr-private-key-initrd.pem
-PCRPublicKey=/etc/systemd/tpm2-pcr-public-key-initrd.pem
-```
-
-A chave de PCR faz o `ukify` assinar a política de PCR 11 dentro de cada UKI, para o desbloqueio pelo TPM sobreviver às atualizações de kernel. Quem assina a UKI para o Secure Boot é o `sbctl`; o `ukify` só assina a política de PCR. Reconstrua as UKIs já com a assinatura de PCR e assine a cópia do `systemd-boot` que o `bootctl` usa, gerando o arquivo `.signed`:
+As UKIs já nasceram com a assinatura de PCR na rodada do pacstrap. Assine a cópia do `systemd-boot` que o `bootctl` usa, gerando o arquivo `.signed`, e instale o bootloader:
 
 ```bash
-mkinitcpio -P
 sbctl sign -s \
     -o /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed \
     /usr/lib/systemd/boot/efi/systemd-bootx64.efi
