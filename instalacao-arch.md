@@ -89,10 +89,10 @@ Server = https://mirror.rackspace.com/archlinux/$repo/os/$arch
 
 ## Particionamento e formatação
 
-**Atenção:** os próximos passos apagam o disco inteiro. Faça backup do que precisar antes e confira, na saída do `lsblk -f`, que o disco escolhido não é a mídia de instalação.
+**Atenção:** os próximos passos apagam o disco inteiro. Faça backup do que precisar antes e confira, na saída do `lsblk`, pelo modelo e pelo tamanho, que o disco escolhido não é a mídia de instalação. Na coluna `ROTA`, `0` é SSD e `1` é HD.
 
 ```bash
-lsblk -f
+lsblk -o NAME,SIZE,MODEL,ROTA,FSTYPE,LABEL,MOUNTPOINTS
 DISK=/dev/sdX
 echo "$DISK" # Confira se é mesmo o disco que será apagado
 
