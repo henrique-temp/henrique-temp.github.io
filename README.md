@@ -6,8 +6,8 @@ Os guias aqui contidos são **extremamente opinativos** - tendo sido feitos com 
 
 ## 🐧 Guias
 
-- [Passo a passo de instalação do Arch](./instalacao-arch.md)
-- [TPM 2.0 para desbloqueio do LUKS](./tpm-2.0.md)
+- [Passo a passo de instalação do Arch](./instalacao-arch.md) - Instalação manual em disco SATA, em single-boot ou dual-boot com o Windows instalado depois: LUKS2, Btrfs com subvolumes, UKIs com systemd-boot, Secure Boot com chaves próprias junto das da Microsoft e base mínima com NetworkManager, sem desktop.
+- [TPM 2.0 para desbloqueio do LUKS](./tpm-2.0.md) - Desbloqueio automático do disco pelo TPM 2.0, sem PIN, no modelo do BitLocker: chave de recuperação como única reserva, remoção da senha temporária do LUKS e backup do header.
 
 ## ⚖️ Licença
 
