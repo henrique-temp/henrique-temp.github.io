@@ -492,12 +492,16 @@ sbctl status
 sbctl create-keys
 ```
 
-As UKIs já nasceram com a assinatura de PCR na rodada do pacstrap. Assine a cópia do `systemd-boot` que o `bootctl` usa, gerando o arquivo `.signed`, e instale o bootloader:
+As UKIs já nasceram com a assinatura de PCR na rodada do pacstrap. Assine tudo num ponto só, registrando os arquivos para o hook do pacman reassinar nas atualizações: a cópia do `systemd-boot` que o `bootctl` usa, gerando o arquivo `.signed`, as duas UKIs e o `vmlinuz-linux` solto na ESP, que não está no caminho de boot, mas assinar e registrar mantém o `sbctl verify` limpo. Depois instale o bootloader, que copia o `.signed` já assinado para `EFI/systemd/` e `EFI/BOOT/`:
 
 ```bash
 sbctl sign -s \
     -o /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed \
     /usr/lib/systemd/boot/efi/systemd-bootx64.efi
+sbctl sign -s \
+    /boot/EFI/Linux/arch/default.efi \
+    /boot/EFI/Linux/arch/fallback.efi \
+    /boot/vmlinuz-linux
 bootctl install
 ```
 
@@ -547,24 +551,16 @@ editor no
 
 O `editor no`, junto com a cmdline embutida na UKI, impede acrescentar parâmetros de depuração pelo menu de boot. É uma escolha de segurança: a recuperação passa pelos modos de emergência e recuperação do systemd e pela mídia de instalação, não pela edição de parâmetros no boot.
 
-Agora assinamos o resto do caminho de boot, registrando tudo para o hook do pacman reassinar nas atualizações, e conferimos antes de cadastrar qualquer chave:
+Confira as assinaturas antes de cadastrar qualquer chave:
 
 ```bash
-sbctl sign -s \
-    /boot/EFI/BOOT/BOOTX64.EFI \
-    /boot/EFI/Linux/arch/default.efi \
-    /boot/EFI/Linux/arch/fallback.efi \
-    /boot/vmlinuz-linux
 sbctl verify
 ```
-
-O `vmlinuz-linux` solto na ESP não está no caminho de boot, mas assinar e registrar mantém o `sbctl verify` limpo.
 
 Com tudo assinado e conferido, cadastramos as chaves próprias junto com as da Microsoft. O `-i` ignora o atributo imutável das variáveis EFI, que alguns firmwares mantêm mesmo em Setup Mode:
 
 ```bash
 sbctl enroll-keys -i -m
-sbctl sign-all
 sbctl verify
 sbctl status
 ```
