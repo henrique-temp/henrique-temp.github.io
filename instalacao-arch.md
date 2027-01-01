@@ -43,6 +43,7 @@ Edite as diferenças em relação ao arquivo que a ISO entrega, para não congel
 
 - Descomente `Color`;
 - Descomente `VerbosePkgLists`;
+- Descomente `ParallelDownloads` e mude o valor para `10`;
 - Descomente o repositório `[multilib]` e a linha `Include = /etc/pacman.d/mirrorlist` logo abaixo dele.
 
 Como o `pacstrap` é chamado com `-P`, este `pacman.conf` é copiado para o sistema instalado.
