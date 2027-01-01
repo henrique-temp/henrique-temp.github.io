@@ -1,4 +1,4 @@
-# Guia de Instalação do Arch Linux com Btrfs e LUKS em single-boot ou dual-boot
+# Guia de Instalação do Arch Linux com secure boot, Btrfs e LUKS em single-boot ou dual-boot
 
 Este guia vai direto ao ponto. Há de se levar em consideração algumas coisas, como:
 
@@ -9,9 +9,9 @@ Este guia vai direto ao ponto. Há de se levar em consideração algumas coisas,
 5. O boot é por UKI com o `systemd-boot`, sem edição de parâmetros no menu (`editor no`). A recuperação passa pelos modos de emergência e recuperação do systemd, com o root bloqueado e sem senha de root;
 6. Não há swap, zram nem `systemd-oomd` neste guia; essa decisão fica para o guia de desktop. A manutenção periódica fica com os timers de scrub do Btrfs, de `fstrim` e, no modo automático de mirrorlist, do Reflector;
 7. O relógio de hardware (RTC) fica em UTC. No dual-boot, o Windows precisa do ajuste de registro indicado na seção de timezone, senão o relógio dele aparece deslocado a cada troca de sistema;
-8. O Secure Boot fica desativado durante a instalação e entra depois, em guia próprio. Como o `systemd-boot-update` copia um binário novo do bootloader para a ESP a cada atualização, esse guia futuro precisa assinar a cópia que o `bootctl` prefere, senão a atualização troca o binário assinado por um não assinado.
+8. O Secure Boot é parte da instalação, não uma etapa posterior: as chaves próprias são criadas e cadastradas ainda no chroot, junto com as chaves da Microsoft, para o Windows em dual-boot e a ROM de opção da placa de vídeo continuarem validando, e o primeiro boot do sistema instalado já sobe com o Secure Boot ativo. O caminho é o processo assistido com `sbctl` da ArchWiki; o caminho assistido do systemd é mais curto, mas não cadastra os certificados da Microsoft. Como o `systemd-boot-update` copia um binário novo do bootloader para a ESP a cada atualização, a cópia que o `bootctl` prefere é assinada gerando o arquivo `.signed`, senão a atualização troca o binário assinado por um não assinado. Junto com as chaves do Secure Boot já nasce a chave de assinatura de PCR que o guia do TPM 2.0 vai usar. Não há backup das chaves fora do PC: o processo assistido da ArchWiki não inclui esse passo, as chaves vivem na raiz cifrada e perdê-las se resolve voltando ao Setup Mode, criando chaves novas, reassinando tudo e recadastrando o TPM.
 
-E antes mesmo de começar, certifique-se de iniciar a ISO em modo UEFI **com o Secure Boot desativado**.
+E antes mesmo de começar, entre na configuração do firmware, coloque o Secure Boot em **Setup Mode** apagando as chaves existentes (a opção costuma se chamar *Clear Secure Boot Keys* ou *Reset to Setup Mode*) e inicie a ISO em modo UEFI, com o Secure Boot desativado. A ISO oficial não suporta Secure Boot; o cadastro das chaves acontece no fim da instalação, ainda no chroot.
 
 Tendo isto em mente, podemos começar.
 
@@ -102,7 +102,7 @@ Os tamanhos das partições são calculados em MiB inteiros de propósito: assim
 
 O LUKS é aberto com `--allow-discards --persistent`, e a decisão é manter assim: sem essa flag, o dm-crypt bloqueia o TRIM e nem o discard assíncrono do Btrfs nem o `fstrim.timer` alcançam o SSD, o que cobra em desempenho de escrita conforme o disco enche. O custo é que quem ler o disco cru vê quais blocos estão livres e quais estão ocupados, o que pode revelar o sistema de arquivos e padrões de uso, mas não o conteúdo. Como não há objetivo de negação plausível aqui e o header do LUKS já fica visível no início da partição, o TRIM vale mais que esse vazamento; ele ainda ajuda a apagar headers antigos quando senhas ou slots forem revogados. A flag fica gravada no header pelo `--persistent` e pode ser mudada depois sem reinstalar, mas bloco já descartado não volta.
 
-Antes de definir a senha do LUKS, atenção ao teclado: ela é digitada com o layout `us-acentos` carregado no ambiente live, e é esse mesmo layout que o `vconsole.conf` grava para o prompt de senha no boot. Teclas mortas mudam o que acentos e símbolos produzem, então teste os caracteres da senha antes, ou evite caracteres que dependam de tecla morta. A sequência digitada no boot precisa ser exatamente a mesma definida aqui.
+Antes de definir a senha do LUKS, atenção ao teclado: ela é digitada com o layout `us-acentos` carregado no ambiente live, e é esse mesmo layout que o `vconsole.conf` grava para o prompt de senha no boot. Teclas mortas mudam o que acentos e símbolos produzem, então teste os caracteres da senha antes, ou evite caracteres que dependam de tecla morta. A sequência digitada no boot precisa ser exatamente a mesma definida aqui. Essa senha é temporária: ela só existe até o guia do TPM 2.0 cadastrar o TPM e a chave de recuperação e apagar o slot de senha, no modelo do BitLocker. Temporária é a duração, não a força: ela protege o disco na janela entre a instalação e o fim daquele guia, então não use uma senha fraca pensando que ela logo some. Como ela é digitada poucas vezes, uma frase de quatro ou cinco palavras sem acento, ou uma senha gerada guardada no gerenciador só até o slot ser apagado, resolve sem custo prático.
 
 Neste trecho, é importante levar em consideração se a instalação será para um computador onde só existirá o Linux (**single-boot**) ou se o disco será compartilhado com o Windows (**dual-boot**)
 
@@ -271,7 +271,7 @@ echo -e "rd.luks.name=$LUKS_UUID=$LUKS_NAME root=$LUKS_DEVICE rootflags=subvol=@
 Troque `amd-ucode` por `intel-ucode`, caso seu processador seja Intel. No dual-boot, acrescente `efibootmgr` e `ntfsprogs` à lista: o primeiro para mexer na ordem de boot depois que o Windows for instalado, o segundo pelas ferramentas de formatação e manutenção NTFS (`mkfs.ntfs`, `ntfsfix`). O driver NTFS em si já vem no kernel, então o `ntfs-3g` não é necessário para montar a partição do Windows.
 
 ```bash
-pacstrap -KP /mnt base linux linux-firmware sudo systemd-ukify networkmanager cryptsetup btrfs-progs dosfstools reflector man-db man-pages amd-ucode vim nano
+pacstrap -KP /mnt base linux linux-firmware sudo systemd-ukify sbctl networkmanager cryptsetup btrfs-progs dosfstools reflector man-db man-pages amd-ucode vim nano
 ```
 
 ### Fstab
@@ -381,6 +381,8 @@ Depois, rode:
 ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 ```
 
+Se você não configurou o mirrorlist automático, [pule para a seção seguinte](#usuário).
+
 #### Reflector
 
 Esta parte é só para quem usou o [modo automático](#mirrorlist-no-modo-automático) de mirrorlist. Edite a configuração do Reflector com os mesmos critérios usados no ambiente live:
@@ -457,9 +459,40 @@ Enfim, podemos bloquear o acesso de `root`:
 passwd -l root
 ```
 
-### Bootloader
+### Bootloader e Secure Boot
+
+Antes de instalar o bootloader, criamos as chaves do Secure Boot e a chave de assinatura de PCR que o guia do TPM 2.0 vai usar. Confira antes se o firmware está mesmo em Setup Mode:
 
 ```bash
+sbctl status
+sbctl create-keys
+ukify genkey \
+    --pcr-private-key=/etc/systemd/tpm2-pcr-private-key-initrd.pem \
+    --pcr-public-key=/etc/systemd/tpm2-pcr-public-key-initrd.pem
+chmod 600 /etc/systemd/tpm2-pcr-private-key-initrd.pem
+mkdir -p /etc/kernel
+vim /etc/kernel/uki.conf
+```
+
+E no arquivo:
+
+```ini
+[UKI]
+SignInitrdPCRs=yes
+
+[PCRSignature:initrd]
+Phases=enter-initrd
+PCRPrivateKey=/etc/systemd/tpm2-pcr-private-key-initrd.pem
+PCRPublicKey=/etc/systemd/tpm2-pcr-public-key-initrd.pem
+```
+
+A chave de PCR faz o `ukify` assinar a política de PCR 11 dentro de cada UKI, para o desbloqueio pelo TPM sobreviver às atualizações de kernel. Quem assina a UKI para o Secure Boot é o `sbctl`; o `ukify` só assina a política de PCR. Reconstrua as UKIs já com a assinatura de PCR e assine a cópia do `systemd-boot` que o `bootctl` usa, gerando o arquivo `.signed`:
+
+```bash
+mkinitcpio -P
+sbctl sign -s \
+    -o /usr/lib/systemd/boot/efi/systemd-bootx64.efi.signed \
+    /usr/lib/systemd/boot/efi/systemd-bootx64.efi
 bootctl install
 ```
 
@@ -509,6 +542,31 @@ editor no
 
 O `editor no`, junto com a cmdline embutida na UKI, impede acrescentar parâmetros de depuração pelo menu de boot. É uma escolha de segurança: a recuperação passa pelos modos de emergência e recuperação do systemd e pela mídia de instalação, não pela edição de parâmetros no boot.
 
+Agora assinamos o resto do caminho de boot, registrando tudo para o hook do pacman reassinar nas atualizações, e conferimos antes de cadastrar qualquer chave:
+
+```bash
+sbctl sign -s \
+    /boot/EFI/BOOT/BOOTX64.EFI \
+    /boot/EFI/systemd/systemd-boot-fallbackx64.efi \
+    /boot/EFI/Linux/arch/default.efi \
+    /boot/EFI/Linux/arch/fallback.efi \
+    /boot/vmlinuz-linux
+sbctl verify
+```
+
+O `vmlinuz-linux` solto na ESP não está no caminho de boot, mas assinar e registrar mantém o `sbctl verify` limpo. Se o arquivo de fallback do `systemd-boot` não existir, tire-o da lista e rode de novo.
+
+Com tudo assinado e conferido, cadastramos as chaves próprias junto com as da Microsoft. O `-i` ignora o atributo imutável das variáveis EFI, que alguns firmwares mantêm mesmo em Setup Mode:
+
+```bash
+sbctl enroll-keys -i -m
+sbctl sign-all
+sbctl verify
+sbctl status
+```
+
+Se o cadastro falhar aqui, não há dano: o firmware continua em Setup Mode com o Secure Boot desativado, o sistema boota normalmente e o cadastro pode ser terminado depois do primeiro login, com os mesmos comandos.
+
 ### Serviços essenciais do systemd
 
 ```bash
@@ -532,4 +590,13 @@ cryptsetup close "$LUKS_NAME"
 reboot
 ```
 
-Retire a mídia de instalação ao reiniciar.
+Retire a mídia de instalação ao reiniciar. Em muitos firmwares, o Secure Boot já volta ativado depois do cadastro; se o primeiro boot recusar o bootloader ou cair na configuração do firmware, ative o Secure Boot nela e inicie o Arch. O primeiro boot pede a senha do LUKS e cai no login, já com o Secure Boot ativo. Confira o estado final:
+
+```bash
+bootctl status
+sbctl status
+```
+
+O esperado é `Secure Boot: enabled (user)` no `bootctl status` e, no `sbctl status`, Setup Mode desativado, Secure Boot ativado e chaves da Microsoft presentes.
+
+Próximo guia: [TPM 2.0 para desbloqueio do LUKS](./guia-tpm-2.0.md)
