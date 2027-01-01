@@ -490,6 +490,7 @@ Antes de instalar o bootloader, criamos as chaves do Secure Boot. Confira antes 
 ```bash
 sbctl status
 sbctl create-keys
+sbctl verify
 ```
 
 As UKIs já nasceram com a assinatura de PCR na rodada do pacstrap. Assine tudo num ponto só, registrando os arquivos para o hook do pacman reassinar nas atualizações: a cópia do `systemd-boot` que o `bootctl` usa, gerando o arquivo `.signed`, as duas UKIs e o `vmlinuz-linux` solto na ESP, que não está no caminho de boot, mas assinar e registrar mantém o `sbctl verify` limpo. Depois instale o bootloader, que copia o `.signed` já assinado para `EFI/systemd/` e `EFI/BOOT/`:
