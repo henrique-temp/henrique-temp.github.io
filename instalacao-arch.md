@@ -43,7 +43,7 @@ Edite as diferenças em relação ao arquivo que a ISO entrega, para não congel
 
 - Descomente `Color`;
 - Descomente `VerbosePkgLists`;
-- Descomente `ParallelDownloads` e mude o valor para `10`;
+- Mude `ParallelDownloads` para `10`;
 - Descomente o repositório `[multilib]` e a linha `Include = /etc/pacman.d/mirrorlist` logo abaixo dele.
 
 Como o `pacstrap` é chamado com `-P`, este `pacman.conf` é copiado para o sistema instalado.
@@ -99,11 +99,7 @@ echo "$DISK" # Confira se é mesmo o disco que será apagado
 sgdisk --zap-all $DISK # Caso precise, limpe o disco
 ```
 
-A ESP tem 2 GiB, bem mais que o mínimo: além do systemd-boot, das UKIs principal e de fallback e, no dual-boot, do Windows Boot Manager, ela guarda cópias da UKI dos snapshots pinnados com `--keep-uki` no guia do Snapper, para o kernel bootar pareado com os módulos da raiz da época. Os tamanhos das partições são calculados em MiB inteiros de propósito: assim, a partição do LUKS nasce múltipla de 4096 bytes e aceita o `--sector-size 4096` sem problema.
-
-O LUKS é aberto com `--allow-discards --persistent`, e a decisão é manter assim: sem essa flag, o dm-crypt bloqueia o TRIM e nem o discard assíncrono do Btrfs nem o `fstrim.timer` alcançam o SSD, o que cobra em desempenho de escrita conforme o disco enche. O custo é que quem ler o disco cru vê quais blocos estão livres e quais estão ocupados, o que pode revelar o sistema de arquivos e padrões de uso, mas não o conteúdo. Como não há objetivo de negação plausível aqui e o header do LUKS já fica visível no início da partição, o TRIM vale mais que esse vazamento; ele ainda ajuda a apagar headers antigos quando senhas ou slots forem revogados. A flag fica gravada no header pelo `--persistent` e pode ser mudada depois sem reinstalar, mas bloco já descartado não volta.
-
-Antes de definir a senha do LUKS, atenção ao teclado: ela é digitada com o layout `us-acentos` carregado no ambiente live, e é esse mesmo layout que o `vconsole.conf` grava para o prompt de senha no boot. Teclas mortas mudam o que acentos e símbolos produzem, então teste os caracteres da senha antes, ou evite caracteres que dependam de tecla morta. A sequência digitada no boot precisa ser exatamente a mesma definida aqui. Essa senha é temporária: ela só existe até o guia do TPM 2.0 cadastrar o TPM e a chave de recuperação e apagar o slot de senha, no modelo do BitLocker. Temporária é a duração, não a força: ela protege o disco na janela entre a instalação e o fim daquele guia, então não use uma senha fraca pensando que ela logo some. Como ela é digitada poucas vezes, uma frase de quatro ou cinco palavras sem acento, ou uma senha gerada guardada no gerenciador só até o slot ser apagado, resolve sem custo prático.
+A senha do LUKS é temporária: ela só existe até o guia do TPM 2.0 cadastrar o TPM e a chave de recuperação e apagar o slot de senha, no modelo do BitLocker. Temporária é a duração, não a força: ela protege o disco até lá, então não use uma senha fraca pensando que ela logo some.
 
 Neste trecho, é importante levar em consideração se a instalação será para um computador onde só existirá o Linux (**single-boot**) ou se o disco será compartilhado com o Windows (**dual-boot**)
 
