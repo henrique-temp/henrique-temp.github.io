@@ -466,7 +466,6 @@ ukify genkey \
     --pcr-private-key=/etc/systemd/tpm2-pcr-private-key-initrd.pem \
     --pcr-public-key=/etc/systemd/tpm2-pcr-public-key-initrd.pem
 chmod 600 /etc/systemd/tpm2-pcr-private-key-initrd.pem
-mkdir -p /etc/kernel
 vim /etc/kernel/uki.conf
 ```
 
