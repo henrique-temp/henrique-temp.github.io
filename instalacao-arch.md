@@ -552,14 +552,13 @@ Agora assinamos o resto do caminho de boot, registrando tudo para o hook do pacm
 ```bash
 sbctl sign -s \
     /boot/EFI/BOOT/BOOTX64.EFI \
-    /boot/EFI/systemd/systemd-boot-fallbackx64.efi \
     /boot/EFI/Linux/arch/default.efi \
     /boot/EFI/Linux/arch/fallback.efi \
     /boot/vmlinuz-linux
 sbctl verify
 ```
 
-O `vmlinuz-linux` solto na ESP não está no caminho de boot, mas assinar e registrar mantém o `sbctl verify` limpo. Se o arquivo de fallback do `systemd-boot` não existir, tire-o da lista e rode de novo.
+O `vmlinuz-linux` solto na ESP não está no caminho de boot, mas assinar e registrar mantém o `sbctl verify` limpo.
 
 Com tudo assinado e conferido, cadastramos as chaves próprias junto com as da Microsoft. O `-i` ignora o atributo imutável das variáveis EFI, que alguns firmwares mantêm mesmo em Setup Mode:
 
