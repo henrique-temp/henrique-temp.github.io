@@ -599,4 +599,4 @@ sbctl status
 
 O esperado é `Secure Boot: enabled (user)` no `bootctl status` e, no `sbctl status`, Setup Mode desativado, Secure Boot ativado e chaves da Microsoft presentes.
 
-Próximo guia: [TPM 2.0 para desbloqueio do LUKS](./guia-tpm-2.0.md)
+Próximo guia: [TPM 2.0 para desbloqueio do LUKS](./tpm-2.0.md)

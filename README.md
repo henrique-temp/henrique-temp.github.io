@@ -7,7 +7,7 @@ Os guias aqui contidos são **extremamente opinativos** - tendo sido feitos com 
 ## 🐧 Guias
 
 - [Instalação do sistema com Btrfs e LUKS em single-boot ou dual-boot](./instalacao-arch.md)
-- [TPM 2.0 para desbloqueio do LUKS](./guia-tpm-2.0.md)
+- [TPM 2.0 para desbloqueio do LUKS](./tpm-2.0.md)
 
 ## ⚖️ Licença
 

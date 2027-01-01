@@ -93,4 +93,4 @@ sudo chmod 600 /root/luks-header-backup.img
 
 Copie `/root/luks-header-backup.img` para fora do PC. Refaça o backup a cada mudança de slot e destrua o anterior: restaurar um header antigo reativa as senhas e chaves da época dele. Atenção: o backup do header junto com a chave de recuperação destrava o disco. Trate o arquivo como uma cópia da chave, não como um arquivo qualquer.
 
-Próximo guia: [NVIDIA](./guia-nvidia.md)
+Próximo guia: [NVIDIA](./nvidia.md)
