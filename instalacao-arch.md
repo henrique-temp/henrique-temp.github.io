@@ -575,11 +575,12 @@ O `fstrim.timer` cuida do TRIM periódico da ESP e das partições NTFS; o Btrfs
 
 ## Finalização
 
-Saia do chroot e aponte o `resolv.conf` do sistema instalado para o stub do `systemd-resolved`. Isso fica para depois da saída porque, dentro do chroot, o `arch-chroot` monta o `resolv.conf` do ambiente live por cima desse caminho para o DNS funcionar durante a instalação:
+Saia do chroot e escreva o `resolv.conf` do sistema instalado com o endereço do stub do `systemd-resolved`. Isso fica para depois da saída porque, dentro do chroot, o `arch-chroot` monta o `resolv.conf` do ambiente live por cima desse caminho para o DNS funcionar durante a instalação:
 
 ```bash
 exit
-ln -sf /run/systemd/resolve/stub-resolv.conf /mnt/etc/resolv.conf
+rm /mnt/etc/resolv.conf
+echo "nameserver 127.0.0.53" > /mnt/etc/resolv.conf
 umount -R /mnt
 cryptsetup close "$LUKS_NAME"
 reboot
