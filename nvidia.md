@@ -8,12 +8,6 @@ Algumas decisões deste guia:
 2. O Snapper veio antes de propósito: a instalação do driver é a primeira transação grande fotografada pelo `snap-pac`, e o snapshot anterior a ela é o ponto de retorno se o boot gráfico quebrar;
 3. O kernel do Arch não força assinatura de módulos, então o módulo pré-compilado carrega com o Secure Boot ativo sem chave de módulo separada. Quem é assinado é a UKI, refeita com os módulos dentro e reassinada pelo `sbctl` no fim deste guia.
 
-## Pacotes
-
-```bash
-sudo pacman -S --needed nvidia-open nvidia-utils lib32-nvidia-utils egl-wayland2
-```
-
 ## Modeset
 
 Ligue o modeset do driver DRM da NVIDIA, que os compositores Wayland esperam:
@@ -30,10 +24,19 @@ Coloque os módulos no initramfs, para o console e o compositor já subirem no d
 echo "MODULES=(nvidia nvidia_modeset nvidia_uvm nvidia_drm)" | sudo tee /etc/mkinitcpio.conf.d/nvidia.conf
 ```
 
-Reconstrua as UKIs com os módulos dentro e assine de novo para o Secure Boot:
+As duas configurações vêm antes dos pacotes de propósito: instalar o driver já dispara o hook do `mkinitcpio`, que reconstrói as UKIs — com as configurações no lugar, elas já nascem com os módulos dentro, sem rodar o `mkinitcpio` uma segunda vez.
+
+## Pacotes
 
 ```bash
-sudo mkinitcpio -P
+sudo pacman -S --needed nvidia-open nvidia-utils lib32-nvidia-utils egl-wayland2
+```
+
+## Assinatura
+
+Assine as UKIs reconstruídas para o Secure Boot:
+
+```bash
 sudo sbctl sign-all
 sudo sbctl verify
 ```
