@@ -10,6 +10,7 @@ Os guias aqui contidos são **extremamente opinativos** - tendo sido feitos com 
 - [TPM 2.0 para desbloqueio do LUKS](./tpm-2.0.md) - Desbloqueio automático do disco pelo TPM 2.0, sem PIN, no modelo do BitLocker: chave de recuperação como única reserva, remoção da senha temporária do LUKS e backup do header.
 - [Snapper e o primeiro snapshot](./snapper.md) - Snapshots do subvolume raiz com o Snapper e o `snap-pac` em volta de cada transação do pacman, entradas de snapshot no menu de boot com o `snapshot-entries` e o primeiro snapshot pinnado como marco do sistema limpo.
 - [NVIDIA](./nvidia.md) - Driver `nvidia-open` pré-compilado para a GTX 1660, modeset, módulos no initramfs para o KMS antecipado, UKIs refeitas e reassinadas para o Secure Boot e serviços de suspensão e retomada.
+- [Desktop-base](./desktop-base.md) - Substrato para receber um desktop: pacotes numa transação só, firewall, áudio e Bluetooth, fontes, Flatpak, memória com zram e `systemd-oomd` e AUR com paru compilando em chroot limpo.
 
 ## ⚖️ Licença
 
