@@ -34,10 +34,9 @@ sudo pacman -S --needed nvidia-open nvidia-utils lib32-nvidia-utils egl-wayland2
 
 ## Assinatura
 
-Assine as UKIs reconstruídas para o Secure Boot:
+O hook do `sbctl` já assina as UKIs reconstruídas na instalação. Confira:
 
 ```bash
-sudo sbctl sign-all
 sudo sbctl verify
 ```
 
